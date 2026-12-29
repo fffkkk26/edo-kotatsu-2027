@@ -1,3 +1,4 @@
+import postcardHeroUrl from '../assets/art/postcard_illustration.webp';
 import {
   getLetterSalutation,
   getLetterSignature,
@@ -5,9 +6,6 @@ import {
   OmikujiFortune,
 } from '../config/newYearConfig';
 
-/**
- * 中文与混排自动断行辅助（避开行首标点）
- */
 function wrapCjkText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -53,9 +51,6 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
-/**
- * 绘制五瓣手绘冬梅小花
- */
 function drawPlumFlower(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -84,14 +79,25 @@ function drawPlumFlower(
   ctx.restore();
 }
 
+function loadLocalImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 /**
- * 离屏 Canvas 合成 1080×1920 (9:16) 日系彩漫跨年纪念卡 PNG DataURL
- * 100% 本地矢量绘制，零外部图片跨域污染，微信内长按 <img> 即可保存至相册
+ * 离屏 Canvas 合成 1080×1920 (9:16) 日系彩漫跨年纪念明信片 PNG DataURL
+ * 直接嵌入原著画风高清 2D 彩漫合影插画 (postcard_illustration.webp)，兼容微信长按保存
  */
-export function renderPostcardDataUrl(
+export async function renderPostcardDataUrl(
   fortune: OmikujiFortune,
   allEggsUnlocked: boolean
-): string {
+): Promise<string> {
+  const heroImg = await loadLocalImage(postcardHeroUrl);
+
   const W = 1080;
   const H = 1920;
   const canvas = document.createElement('canvas');
@@ -105,20 +111,20 @@ export function renderPostcardDataUrl(
   const serifFont = '"Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif';
   const sansFont = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
 
-  // 1. 宣纸漫画底色与轻网点肌理
+  // 1. 宣纸底纹与暖灰轻网点
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.fillStyle = 'rgba(214, 198, 174, 0.36)';
+  ctx.fillStyle = 'rgba(214, 198, 174, 0.34)';
   for (let y = 24; y < H; y += 18) {
     for (let x = 24; x < W; x += 18) {
       ctx.beginPath();
-      ctx.arc(x, y, 1.7, 0, Math.PI * 2);
+      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // 2. 彩漫单行本双层墨线外框
+  // 2. 彩漫单行本双墨线外框
   drawRoundedRect(ctx, 36, 36, W - 72, H - 72, 20);
   ctx.fillStyle = '#FFFDF8';
   ctx.fill();
@@ -127,21 +133,21 @@ export function renderPostcardDataUrl(
   ctx.stroke();
 
   drawRoundedRect(ctx, 50, 50, W - 100, H - 100, 14);
-  ctx.lineWidth = 2.2;
-  ctx.strokeStyle = 'rgba(46, 36, 32, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = 'rgba(46, 36, 32, 0.42)';
   ctx.stroke();
 
-  // 3. 左上角微斜「2027 新年特别篇」漫画角标
+  // 3. 左上角「2027 新年特别篇」角标
   ctx.save();
-  ctx.translate(76, 74);
+  ctx.translate(76, 72);
   ctx.rotate(-0.035);
-  drawRoundedRect(ctx, 4, 5, 256, 52, 8);
+  drawRoundedRect(ctx, 4, 5, 256, 50, 8);
   ctx.fillStyle = INK;
   ctx.fill();
-  drawRoundedRect(ctx, 0, 0, 256, 52, 8);
+  drawRoundedRect(ctx, 0, 0, 256, 50, 8);
   ctx.fillStyle = '#D95843';
   ctx.fill();
-  ctx.lineWidth = 3.5;
+  ctx.lineWidth = 3.4;
   ctx.strokeStyle = INK;
   ctx.stroke();
 
@@ -149,22 +155,22 @@ export function renderPostcardDataUrl(
   ctx.font = `bold 24px ${serifFont}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(NEW_YEAR_CONFIG.mangaBadge, 128, 27);
+  ctx.fillText(NEW_YEAR_CONFIG.mangaBadge, 128, 26);
   ctx.restore();
 
   if (allEggsUnlocked) {
     ctx.save();
-    drawRoundedRect(ctx, W - 322, 74, 246, 46, 23);
+    drawRoundedRect(ctx, W - 322, 72, 246, 46, 23);
     ctx.fillStyle = '#FBE8E7';
     ctx.fill();
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = 2.6;
     ctx.strokeStyle = '#D95843';
     ctx.stroke();
     ctx.fillStyle = '#D95843';
     ctx.font = `bold 20px ${sansFont}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('✦ 五枚冬梅全彩蛋达成', W - 199, 98);
+    ctx.fillText('✦ 暖桌待机全剧场达成', W - 199, 96);
     ctx.restore();
   }
 
@@ -172,391 +178,60 @@ export function renderPostcardDataUrl(
   ctx.save();
   ctx.textAlign = 'center';
   ctx.fillStyle = '#D95843';
-  ctx.font = `bold 22px ${sansFont}`;
-  ctx.fillText('EDO KOTATSU WINTER MANGA SPECIAL', W / 2, 168);
+  ctx.font = `bold 21px ${sansFont}`;
+  ctx.fillText('EDO KOTATSU WINTER MANGA SPECIAL', W / 2, 162);
 
   ctx.fillStyle = INK;
-  ctx.font = `900 76px ${serifFont}`;
-  ctx.fillText('2027 新年快乐', W / 2, 244);
+  ctx.font = `900 74px ${serifFont}`;
+  ctx.fillText('2027 新年快乐', W / 2, 236);
 
   ctx.fillStyle = '#6E533E';
-  ctx.font = `bold 28px ${serifFont}`;
-  ctx.fillText(`《${NEW_YEAR_CONFIG.mangaTitle}》`, W / 2, 304);
+  ctx.font = `bold 27px ${serifFont}`;
+  ctx.fillText(`《${NEW_YEAR_CONFIG.mangaTitle}》`, W / 2, 294);
   ctx.restore();
 
-  drawPlumFlower(ctx, 162, 232, 11, '#F2B8B5', '#D95843');
-  drawPlumFlower(ctx, W - 162, 232, 11, '#FFE4B5', '#D95843');
+  drawPlumFlower(ctx, 164, 224, 11, '#F2B8B5', '#D95843');
+  drawPlumFlower(ctx, W - 164, 224, 11, '#FFE4B5', '#D95843');
 
-  // 5. 核心原作感彩漫插画分镜框（冬夜星空烟花 + 桂小太郎 + 轻松熊 + 鼻孔鸡暖桌合影）
+  // 5. 高清 2D 日漫跨年暖桌合影插画主画框
   const panelX = 82;
-  const panelY = 342;
-  const panelW = W - 164;
-  const panelH = 470;
+  const panelY = 330;
+  const panelW = W - 164; // 916
+  const panelH = 516;
 
-  ctx.save();
   drawRoundedRect(ctx, panelX + 6, panelY + 6, panelW, panelH, 16);
   ctx.fillStyle = 'rgba(46, 36, 32, 0.14)';
   ctx.fill();
 
+  ctx.save();
   drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 16);
   ctx.clip();
 
-  // 冬夜靛蓝星空渐变
-  const skyGrad = ctx.createLinearGradient(0, panelY, 0, panelY + panelH);
-  skyGrad.addColorStop(0, '#1C2740');
-  skyGrad.addColorStop(0.62, '#2B3B5C');
-  skyGrad.addColorStop(0.63, '#DFD3B6');
-  skyGrad.addColorStop(1, '#D5C5A3');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(panelX, panelY, panelW, panelH);
+  if (heroImg) {
+    // Cover 模式等比居中裁切绘制高清 2D 彩漫暖桌插画
+    const imgRatio = heroImg.width / heroImg.height;
+    const boxRatio = panelW / panelH;
+    let drawW = panelW;
+    let drawH = panelH;
+    let dx = panelX;
+    let dy = panelY;
 
-  // 星空彩漫光晕烟花与星点
-  const drawMiniFirework = (fx: number, fy: number, r: number, col: string) => {
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(fx + Math.cos(a) * (r * 0.25), fy + Math.sin(a) * (r * 0.25));
-      ctx.lineTo(fx + Math.cos(a) * r, fy + Math.sin(a) * r);
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(fx + Math.cos(a) * (r + 7), fy + Math.sin(a) * (r + 7), 3.4, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFDF7';
-      ctx.fill();
+    if (imgRatio > boxRatio) {
+      drawH = panelH;
+      drawW = panelH * imgRatio;
+      dx = panelX - (drawW - panelW) / 2;
+    } else {
+      drawW = panelW;
+      drawH = panelW / imgRatio;
+      dy = panelY - (drawH - panelH) * 0.45;
     }
-  };
-  drawMiniFirework(panelX + 165, panelY + 95, 48, '#FFE4B5');
-  drawMiniFirework(panelX + panelW - 165, panelY + 86, 52, '#F2B8B5');
-  drawMiniFirework(panelX + panelW * 0.52, panelY + 66, 36, '#F6B06C');
-
-  // 室内榻榻米分界木槛
-  ctx.fillStyle = '#6E482E';
-  ctx.fillRect(panelX, panelY + panelH * 0.61, panelW, 14);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.5;
-  ctx.strokeRect(panelX, panelY + panelH * 0.61, panelW, 14);
-
-  // --- 插画角色 A：左侧桂小太郎（严格还原中分长直发+长鬓发+蓝和服浅灰羽织） ---
-  ctx.save();
-  const kx = panelX + 245;
-  const ky = panelY + 235;
-
-  // 后背黑长直发
-  ctx.fillStyle = '#1D1F24';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(kx - 54, ky - 46);
-  ctx.lineTo(kx - 76, ky + 145);
-  ctx.lineTo(kx + 76, ky + 145);
-  ctx.lineTo(kx + 54, ky - 46);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 浅青灰羽织与深蓝和服
-  ctx.fillStyle = '#CFD8E3';
-  ctx.beginPath();
-  ctx.moveTo(kx - 46, ky + 42);
-  ctx.lineTo(kx - 105, ky + 76);
-  ctx.lineTo(kx - 115, ky + 165);
-  ctx.lineTo(kx + 115, ky + 165);
-  ctx.lineTo(kx + 105, ky + 76);
-  ctx.lineTo(kx + 46, ky + 42);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#385A8F';
-  ctx.beginPath();
-  ctx.moveTo(kx - 38, ky + 42);
-  ctx.lineTo(kx + 38, ky + 42);
-  ctx.lineTo(kx + 44, ky + 165);
-  ctx.lineTo(kx - 44, ky + 165);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 白色内领 V 字
-  ctx.fillStyle = '#FFFFFF';
-  ctx.beginPath();
-  ctx.moveTo(kx - 22, ky + 36);
-  ctx.lineTo(kx, ky + 82);
-  ctx.lineTo(kx + 22, ky + 36);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 清俊脸型
-  ctx.fillStyle = '#FBE5D2';
-  ctx.beginPath();
-  ctx.moveTo(kx - 42, ky - 42);
-  ctx.quadraticCurveTo(kx - 41, ky + 22, kx, ky + 42);
-  ctx.quadraticCurveTo(kx + 41, ky + 22, kx + 42, ky - 42);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 细长眉与沉静眼眸
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(kx - 30, ky - 14);
-  ctx.quadraticCurveTo(kx - 18, ky - 17, kx - 8, ky - 13);
-  ctx.moveTo(kx + 8, ky - 13);
-  ctx.quadraticCurveTo(kx + 18, ky - 17, kx + 30, ky - 14);
-  ctx.stroke();
-
-  ctx.fillStyle = '#593E2E';
-  ctx.beginPath();
-  ctx.arc(kx - 18, ky - 3, 4.8, 0, Math.PI * 2);
-  ctx.arc(kx + 18, ky - 3, 4.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(kx - 29, ky - 4);
-  ctx.quadraticCurveTo(kx - 18, ky - 9, kx - 8, ky - 4);
-  ctx.moveTo(kx + 8, ky - 4);
-  ctx.quadraticCurveTo(kx + 18, ky - 9, kx + 29, ky - 4);
-  ctx.stroke();
-
-  // 温和浅笑嘴角
-  ctx.beginPath();
-  ctx.moveTo(kx - 9, ky + 23);
-  ctx.quadraticCurveTo(kx, ky + 26, kx + 9, ky + 23);
-  ctx.stroke();
-
-  // 乌黑前额刘海 + 两侧贴颊长鬓发 + 锯齿高光
-  ctx.fillStyle = '#1D1F24';
-  ctx.beginPath();
-  ctx.moveTo(kx - 50, ky - 28);
-  ctx.bezierCurveTo(kx - 50, ky - 74, kx - 22, ky - 88, kx, ky - 88);
-  ctx.bezierCurveTo(kx + 22, ky - 88, kx + 50, ky - 74, kx + 50, ky - 28);
-  ctx.lineTo(kx + 38, ky - 8);
-  ctx.lineTo(kx + 28, ky - 28);
-  ctx.lineTo(kx + 16, ky - 6);
-  ctx.lineTo(kx + 5, ky - 28);
-  ctx.lineTo(kx - 5, ky - 6);
-  ctx.lineTo(kx - 16, ky - 28);
-  ctx.lineTo(kx - 28, ky - 8);
-  ctx.lineTo(kx - 38, ky - 28);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // 长鬓发
-  ctx.beginPath();
-  ctx.moveTo(kx - 49, ky - 34);
-  ctx.lineTo(kx - 45, ky + 108);
-  ctx.lineTo(kx - 36, ky + 95);
-  ctx.lineTo(kx - 38, ky - 24);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(kx + 49, ky - 34);
-  ctx.lineTo(kx + 45, ky + 108);
-  ctx.lineTo(kx + 36, ky + 95);
-  ctx.lineTo(kx + 38, ky - 24);
-  ctx.closePath();
-  ctx.fill();
-
-  // 头发锯齿高光带
-  ctx.strokeStyle = 'rgba(130, 140, 160, 0.65)';
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(kx - 36, ky - 48);
-  ctx.lineTo(kx - 24, ky - 54);
-  ctx.lineTo(kx - 15, ky - 46);
-  ctx.lineTo(kx - 2, ky - 55);
-  ctx.lineTo(kx + 10, ky - 46);
-  ctx.lineTo(kx + 24, ky - 54);
-  ctx.lineTo(kx + 35, ky - 47);
-  ctx.stroke();
-  ctx.restore();
-
-  // --- 插画角色 B：中央偏右 轻松熊（原作梨形圆头+黄耳芯+白嘴套人字嘴） ---
-  ctx.save();
-  const rx = panelX + 545;
-  const ry = panelY + 258;
-
-  // 双圆耳
-  [
-    { ex: rx - 62, ey: ry - 52 },
-    { ex: rx + 62, ey: ry - 52 },
-  ].forEach(({ ex, ey }) => {
-    ctx.beginPath();
-    ctx.arc(ex, ey, 25, 0, Math.PI * 2);
-    ctx.fillStyle = '#9D6538';
-    ctx.fill();
-    ctx.lineWidth = 4.2;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.arc(ex, ey + 2, 14.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#F7C942';
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.stroke();
-  });
-
-  // 身体与白肚皮
-  ctx.beginPath();
-  ctx.ellipse(rx, ry + 92, 66, 54, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#9D6538';
-  ctx.fill();
-  ctx.lineWidth = 4.2;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.ellipse(rx, ry + 95, 42, 34, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFFDF7';
-  ctx.fill();
-  ctx.lineWidth = 3.2;
-  ctx.stroke();
-
-  // 微宽圆润头部
-  ctx.beginPath();
-  ctx.ellipse(rx, ry, 79, 63, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#9D6538';
-  ctx.fill();
-  ctx.lineWidth = 4.4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  // 腮红与黑豆圆眼
-  ctx.fillStyle = 'rgba(242, 184, 181, 0.7)';
-  ctx.beginPath();
-  ctx.ellipse(rx - 54, ry + 14, 12, 7.5, 0, 0, Math.PI * 2);
-  ctx.ellipse(rx + 54, ry + 14, 12, 7.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#231915';
-  ctx.beginPath();
-  ctx.arc(rx - 39, ry - 1, 7.4, 0, Math.PI * 2);
-  ctx.arc(rx + 39, ry - 1, 7.4, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 纯白嘴套 + 深棕鼻 + 人字嘴
-  ctx.beginPath();
-  ctx.ellipse(rx, ry + 10, 23.5, 17, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  ctx.lineWidth = 3.2;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.ellipse(rx, ry + 3.5, 5.6, 4.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(rx, ry + 6.5);
-  ctx.lineTo(rx - 9.5, ry + 17);
-  ctx.moveTo(rx, ry + 6.5);
-  ctx.lineTo(rx + 9.5, ry + 17);
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-  ctx.restore();
-
-  // --- 插画角色 C：右侧 鼻孔鸡（鹅黄圆胖身+两根翘毛+红白头巾+大鼻孔） ---
-  ctx.save();
-  const cx = panelX + 755;
-  const cy = panelY + 298;
-
-  // 头顶两根翘呆毛
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4.6;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(cx - 2, cy - 48);
-  ctx.quadraticCurveTo(cx - 8, cy - 63, cx - 14, cy - 67);
-  ctx.moveTo(cx + 2, cy - 48);
-  ctx.quadraticCurveTo(cx + 8, cy - 63, cx + 14, cy - 67);
-  ctx.stroke();
-
-  // 鹅黄胖球身体
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, 52, 49, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#F9CD3E';
-  ctx.fill();
-  ctx.lineWidth = 4.2;
-  ctx.stroke();
-
-  // 新年红白头巾
-  ctx.beginPath();
-  ctx.rect(cx - 42, cy - 29, 84, 9);
-  ctx.fillStyle = '#FFFDF7';
-  ctx.fill();
-  ctx.lineWidth = 2.6;
-  ctx.stroke();
-  ctx.fillStyle = '#D95843';
-  for (let hx = cx - 34; hx <= cx + 24; hx += 18) {
-    ctx.fillRect(hx, cy - 28, 9, 7);
+    ctx.drawImage(heroImg, dx, dy, drawW, drawH);
+  } else {
+    ctx.fillStyle = '#2B3B5C';
+    ctx.fillRect(panelX, panelY, panelW, panelH);
   }
-
-  // 黑豆眼 + 淡橙厚嘴唇 + 两个大鼻孔
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.arc(cx - 27, cy - 2, 4.8, 0, Math.PI * 2);
-  ctx.arc(cx + 27, cy - 2, 4.8, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.ellipse(cx, cy + 4, 15.5, 10.5, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#F5A133';
-  ctx.fill();
-  ctx.lineWidth = 3.4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.ellipse(cx - 5.2, cy + 3, 2.5, 3.8, 0, 0, Math.PI * 2);
-  ctx.ellipse(cx + 5.2, cy + 3, 2.5, 3.8, 0, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 
-  // 前景江户暖桌桌面与红白格纹被
-  ctx.fillStyle = '#D95843';
-  ctx.beginPath();
-  ctx.moveTo(panelX + 75, panelY + 382);
-  ctx.lineTo(panelX + panelW - 75, panelY + 382);
-  ctx.lineTo(panelX + panelW - 25, panelY + panelH + 10);
-  ctx.lineTo(panelX + 25, panelY + panelH + 10);
-  ctx.closePath();
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  // 暖桌木桌面
-  drawRoundedRect(ctx, panelX + 95, panelY + 356, panelW - 190, 34, 8);
-  ctx.fillStyle = '#784E32';
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  // 桌面甜蜜柑点缀
-  [panelX + 410, panelX + 448, panelX + 429].forEach((mx, idx) => {
-    ctx.beginPath();
-    ctx.arc(mx, panelY + (idx === 2 ? 336 : 347), 16, 0, Math.PI * 2);
-    ctx.fillStyle = '#F79E38';
-    ctx.fill();
-    ctx.lineWidth = 2.8;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
-  });
-
-  ctx.restore();
-
-  // 插画分镜外墨框
   drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 16);
   ctx.lineWidth = 4.5;
   ctx.strokeStyle = INK;
@@ -564,12 +239,12 @@ export function renderPostcardDataUrl(
 
   // 6. 中部：《银魂 × 轻松熊》2027 限定御神签卡片
   const omiX = 82;
-  const omiY = 846;
+  const omiY = 876;
   const omiW = W - 164;
-  const omiH = 290;
+  const omiH = 278;
 
   drawRoundedRect(ctx, omiX + 5, omiY + 5, omiW, omiH, 14);
-  ctx.fillStyle = 'rgba(217, 88, 67, 0.16)';
+  ctx.fillStyle = 'rgba(217, 88, 67, 0.15)';
   ctx.fill();
 
   drawRoundedRect(ctx, omiX, omiY, omiW, omiH, 14);
@@ -579,58 +254,58 @@ export function renderPostcardDataUrl(
   ctx.strokeStyle = '#D95843';
   ctx.stroke();
 
-  // 签头等级标签
-  drawRoundedRect(ctx, omiX + 28, omiY + 24, 152, 46, 6);
+  drawRoundedRect(ctx, omiX + 28, omiY + 22, 152, 44, 6);
   ctx.fillStyle = '#D95843';
   ctx.fill();
   ctx.fillStyle = '#FFFDF7';
-  ctx.font = `900 26px ${serifFont}`;
+  ctx.font = `900 25px ${serifFont}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(fortune.rank, omiX + 104, omiY + 48);
+  ctx.fillText(fortune.rank, omiX + 104, omiY + 45);
 
   ctx.fillStyle = INK;
-  ctx.font = `bold 32px ${serifFont}`;
+  ctx.font = `bold 31px ${serifFont}`;
   ctx.textAlign = 'left';
-  ctx.fillText(`「${fortune.title}」`, omiX + 196, omiY + 48);
+  ctx.fillText(`「${fortune.title}」`, omiX + 196, omiY + 45);
 
   ctx.strokeStyle = 'rgba(217, 88, 67, 0.35)';
   ctx.lineWidth = 2;
   ctx.setLineDash([8, 6]);
   ctx.beginPath();
-  ctx.moveTo(omiX + 28, omiY + 88);
-  ctx.lineTo(omiX + omiW - 28, omiY + 88);
+  ctx.moveTo(omiX + 28, omiY + 82);
+  ctx.lineTo(omiX + omiW - 28, omiY + 82);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 判词与宜忌换行绘制
-  ctx.font = `500 23px ${sansFont}`;
+  ctx.font = `500 22.5px ${sansFont}`;
   ctx.fillStyle = INK;
   ctx.textBaseline = 'top';
 
-  const verdictLines = wrapCjkText(ctx, `【桂的判词】${fortune.gintamaVerdict}`, omiW - 56);
-  let curOmiY = omiY + 104;
-  verdictLines.slice(0, 2).forEach((ln) => {
-    ctx.fillText(ln, omiX + 28, curOmiY);
-    curOmiY += 34;
-  });
+  let curOmiY = omiY + 98;
+  wrapCjkText(ctx, `【桂的判词】${fortune.gintamaVerdict}`, omiW - 56)
+    .slice(0, 2)
+    .forEach((ln) => {
+      ctx.fillText(ln, omiX + 28, curOmiY);
+      curOmiY += 33;
+    });
 
-  curOmiY += 6;
-  const adviceLines = wrapCjkText(ctx, `【轻松熊宜忌】${fortune.rilakkumaAdvice}`, omiW - 56);
-  adviceLines.slice(0, 2).forEach((ln) => {
-    ctx.fillText(ln, omiX + 28, curOmiY);
-    curOmiY += 34;
-  });
+  curOmiY += 5;
+  wrapCjkText(ctx, `【轻松熊宜忌】${fortune.rilakkumaAdvice}`, omiW - 56)
+    .slice(0, 2)
+    .forEach((ln) => {
+      ctx.fillText(ln, omiX + 28, curOmiY);
+      curOmiY += 33;
+    });
 
   ctx.fillStyle = '#8A674D';
-  ctx.font = `bold 21px ${sansFont}`;
-  ctx.fillText(`✦ 2027 幸运物：${fortune.luckyItem}`, omiX + 28, omiY + omiH - 42);
+  ctx.font = `bold 20.5px ${sansFont}`;
+  ctx.fillText(`✦ 2027 幸运物：${fortune.luckyItem}`, omiX + 28, omiY + omiH - 39);
 
-  // 7. 下部：专属跨年寄语信笺 + 朱红手绘方章
+  // 7. 下部：专属跨年信笺与朱红手绘方章
   const letX = 82;
-  const letY = 1168;
+  const letY = 1184;
   const letW = W - 164;
-  const letH = 668;
+  const letH = 656;
 
   drawRoundedRect(ctx, letX + 5, letY + 5, letW, letH, 14);
   ctx.fillStyle = 'rgba(46, 36, 32, 0.12)';
@@ -643,43 +318,38 @@ export function renderPostcardDataUrl(
   ctx.strokeStyle = INK;
   ctx.stroke();
 
-  // 信笺淡横线
   ctx.strokeStyle = 'rgba(210, 194, 170, 0.55)';
   ctx.lineWidth = 1.5;
-  for (let ly = letY + 95; ly < letY + letH - 40; ly += 44) {
+  for (let ly = letY + 92; ly < letY + letH - 40; ly += 43) {
     ctx.beginPath();
     ctx.moveTo(letX + 34, ly);
     ctx.lineTo(letX + letW - 34, ly);
     ctx.stroke();
   }
 
-  // 称呼
   ctx.fillStyle = INK;
   ctx.font = `bold 28px ${serifFont}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText(getLetterSalutation(), letX + 38, letY + 36);
+  ctx.fillText(getLetterSalutation(), letX + 38, letY + 34);
 
-  // 正文段落绘制
-  ctx.font = `400 24px ${sansFont}`;
-  let textY = letY + 92;
+  ctx.font = `400 23.5px ${sansFont}`;
+  let textY = letY + 88;
   const maxTextW = letW - 76;
 
   NEW_YEAR_CONFIG.letter.paragraphs.forEach((para) => {
-    const wrapped = wrapCjkText(ctx, `　　${para}`, maxTextW);
-    wrapped.forEach((ln) => {
-      if (textY < letY + letH - 165) {
+    wrapCjkText(ctx, `　　${para}`, maxTextW).forEach((ln) => {
+      if (textY < letY + letH - 160) {
         ctx.fillText(ln, letX + 38, textY);
-        textY += 42;
+        textY += 41;
       }
     });
-    textY += 10;
+    textY += 9;
   });
 
-  // 落款与朱红手绘方章「新年快乐 / 岁岁平安」
-  const stampSize = 112;
+  const stampSize = 110;
   const stampX = letX + letW - stampSize - 42;
-  const stampY = letY + letH - stampSize - 34;
+  const stampY = letY + letH - stampSize - 32;
 
   ctx.fillStyle = INK;
   ctx.font = `bold 25px ${serifFont}`;
@@ -688,9 +358,8 @@ export function renderPostcardDataUrl(
 
   ctx.fillStyle = '#7D634D';
   ctx.font = `500 20px ${sansFont}`;
-  ctx.fillText(NEW_YEAR_CONFIG.letter.dateNote, stampX - 24, stampY + 64);
+  ctx.fillText(NEW_YEAR_CONFIG.letter.dateNote, stampX - 24, stampY + 62);
 
-  // 朱红篆刻方章
   ctx.save();
   ctx.translate(stampX + stampSize / 2, stampY + stampSize / 2);
   ctx.rotate(-0.05);
@@ -706,12 +375,12 @@ export function renderPostcardDataUrl(
     stampSize - 16,
     4
   );
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.5;
   ctx.strokeStyle = PAPER;
   ctx.stroke();
 
   ctx.fillStyle = PAPER;
-  ctx.font = `900 26px ${serifFont}`;
+  ctx.font = `900 25px ${serifFont}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(NEW_YEAR_CONFIG.letter.stampTop, 0, -20);
@@ -723,7 +392,7 @@ export function renderPostcardDataUrl(
   ctx.strokeStyle = 'rgba(252, 246, 232, 0.75)';
   ctx.stroke();
 
-  ctx.fillText(NEW_YEAR_CONFIG.letter.stampBottom, 0, 22);
+  ctx.fillText(NEW_YEAR_CONFIG.letter.stampBottom, 0, 21);
   ctx.restore();
 
   return canvas.toDataURL('image/png');
