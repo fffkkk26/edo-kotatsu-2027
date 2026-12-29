@@ -3,17 +3,24 @@ import rilakkumaUrl from '../../assets/art/rilakkuma_main.webp';
 
 interface RilakkumaCharacterProps {
   mochiActive: boolean;
+  zipperOpen?: boolean;
+  showZipperPull?: boolean;
   highlighted?: boolean;
   onTriggerMochi: () => void;
+  onTriggerZipper?: () => void;
 }
 
 /**
  * San-X 轻松熊组件（内部仅用 relative w-full，由外层纯 absolute 容器定位进 Layer 2，下半身自然窝入 Layer 3 暖桌被中）
+ * 支持点击/向上拖拽烤年糕拉丝，以及筹备完成后点击侧后方淡蓝小拉链偷看蓝白波点里衬彩蛋
  */
 export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
   mochiActive,
+  zipperOpen = false,
+  showZipperPull = false,
   highlighted = false,
   onTriggerMochi,
+  onTriggerZipper,
 }) => {
   const [dragVec, setDragVec] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -39,8 +46,8 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
     onTriggerMochi();
   };
 
-  const autoPullX = mochiActive && !dragging ? -16 : dragVec.x;
-  const autoPullY = mochiActive && !dragging ? -30 : dragVec.y;
+  const autoPullX = mochiActive && !dragging ? -14 : dragVec.x;
+  const autoPullY = mochiActive && !dragging ? -32 : dragVec.y;
   const pullLen = Math.hypot(autoPullX, autoPullY);
 
   return (
@@ -60,7 +67,7 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
           className="animate-lantern pointer-events-none absolute inset-2 -z-10 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,216,152,0.58) 0%, rgba(246,176,108,0) 72%)',
+              'radial-gradient(circle, rgba(255,216,152,0.62) 0%, rgba(246,176,108,0) 72%)',
           }}
         />
       )}
@@ -74,6 +81,65 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
         }}
         className="block h-auto w-full select-none"
       />
+
+      {/* 侧后方原作标志性淡蓝水滴小拉链头（紧贴棕熊右后背轮廓线，筹备完成后可点开偷看蓝白波点里衬） */}
+      {showZipperPull && onTriggerZipper && (
+        <button
+          type="button"
+          title="点开轻松熊背后的小拉链"
+          aria-label="轻松熊背后的小拉链"
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTriggerZipper();
+          }}
+          style={{
+            position: 'absolute',
+            right: '3%',
+            top: '54%',
+            transform: 'rotate(-18deg)',
+          }}
+          className="z-20 cursor-pointer transition-transform hover:scale-110 active:scale-95"
+        >
+          <svg width="16" height="22" viewBox="0 0 18 26">
+            <rect
+              x="3"
+              y="2"
+              width="12"
+              height="22"
+              rx="6"
+              fill="#8CC8EA"
+              stroke="#2E2420"
+              strokeWidth="2.2"
+            />
+            <circle cx="9" cy="16" r="2.4" fill="#FCF6E8" stroke="#2E2420" strokeWidth="1.2" />
+          </svg>
+        </button>
+      )}
+
+      {/* 拉开小拉链时弹出的蓝白波点里衬漫画小特写框 */}
+      {zipperOpen && (
+        <div
+          style={{
+            position: 'absolute',
+            right: '-8%',
+            top: '18%',
+          }}
+          className="animate-manga-pop pointer-events-none z-30 h-12 w-12 overflow-hidden rounded-full border-[2.2px] border-[#2E2420] bg-[#FFFDF8] shadow-[2px_2px_0_#2E2420]"
+        >
+          <svg viewBox="0 0 48 48" className="h-full w-full">
+            <rect width="48" height="48" fill="#8C5932" />
+            <polygon
+              points="12,6 36,6 24,42"
+              fill="url(#rilakkuma-polkadot)"
+              stroke="#2E2420"
+              strokeWidth="2.2"
+            />
+            <circle cx="24" cy="40" r="4" fill="#84C5EA" stroke="#2E2420" strokeWidth="1.8" />
+          </svg>
+        </div>
+      )}
 
       {/* 动态烤年糕糯米拉丝特效 */}
       {pullLen > 6 && (
@@ -107,7 +173,7 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
         </svg>
       )}
 
-      {mochiActive && (
+      {(mochiActive || zipperOpen) && (
         <div className="animate-manga-pop pointer-events-none absolute -top-2 right-[6%]">
           <svg width="34" height="34" viewBox="0 0 44 44">
             <path
