@@ -75,11 +75,17 @@ export const MikanJustawayBasket: React.FC<JustawayProps> = ({
         </svg>
       )}
 
+      {/* 桌面竹筐接触柔影 */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute bottom-[2%] left-[15%] right-[15%] h-[12%] rounded-full bg-[#3A2010]/35 blur-[4px]"
+      />
       <img
         src={justawayUrl}
         alt="蜜柑筐与杰士塔威"
         draggable={false}
-        className={`h-full w-full object-contain object-bottom drop-shadow-[2px_3px_0_rgba(46,36,32,0.22)] ${
+        style={{ filter: 'sepia(0.06)' }}
+        className={`relative h-full w-full object-contain object-bottom ${
           ticking ? 'animate-justaway' : ''
         }`}
       />
@@ -128,7 +134,8 @@ export const WindowElizabeth: React.FC<ElizabethWindowProps> = ({
           src={elizabethUrl}
           alt="伊丽莎白"
           draggable={false}
-          className="h-full w-full object-contain object-bottom drop-shadow-[2px_3px_0_rgba(20,28,45,0.38)]"
+          style={{ filter: 'brightness(0.96) sepia(0.05)' }}
+          className="h-full w-full object-contain object-bottom"
         />
 
         {/* 伊丽莎白手里木牌上的书法印字 (left 53%, top 4%, width 44%, height 41%, rotate 8deg) */}

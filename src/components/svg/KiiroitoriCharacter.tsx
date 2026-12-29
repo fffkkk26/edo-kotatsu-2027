@@ -43,11 +43,17 @@ export const KiiroitoriCharacter: React.FC<KiiroitoriCharacterProps> = ({
       )}
 
       <div className="relative h-full w-full">
+        {/* 暖桌棉被接触柔影 */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[2%] left-[22%] right-[18%] h-[11%] rounded-full bg-[#422315]/32 blur-[5px]"
+        />
         <img
           src={kiiroUrl}
           alt="鼻孔鸡 Kiiroitori"
           draggable={false}
-          className={`h-full w-full object-contain object-bottom drop-shadow-[2px_4px_0_rgba(46,36,32,0.24)] transition-transform ${
+          style={{ filter: 'sepia(0.06) brightness(0.99)' }}
+          className={`relative h-full w-full object-contain object-bottom transition-transform ${
             frizzyHair ? 'scale-105 -rotate-2' : ''
           }`}
         />

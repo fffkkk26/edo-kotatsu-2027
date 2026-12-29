@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import edoRoomBgUrl from '../../assets/art/edo_room_bg.webp';
+import kotatsuTableUrl from '../../assets/art/kotatsu_table.webp';
 import katsuraCalmUrl from '../../assets/art/katsura_calm.webp';
 import rilakkumaUrl from '../../assets/art/rilakkuma_main.webp';
 import kiiroUrl from '../../assets/art/kiiroitori_main.webp';
@@ -423,9 +424,9 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
           </div>
         </header>
 
-        {/* ==================== 区域二：中央零遮挡 2D 日漫江户暖桌主舞台 ==================== */}
-        <div className="relative flex-1 overflow-hidden bg-[#2C241E]">
-          {/* 原著动画质感江户冬夜和室背景 */}
+        {/* ==================== 区域二：中央零遮挡 2D 赛璐璐江户暖桌主舞台 ==================== */}
+        <div className="relative flex-1 overflow-hidden bg-[#EADBC2]">
+          {/* 同画风干净 2D 赛璐璐和室背景 */}
           <img
             src={edoRoomBgUrl}
             alt="江户冬夜和室"
@@ -433,11 +434,23 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
           />
 
-          {/* 窗外飘雪粒子层 */}
+          {/* 窗外轻柔飘雪粒子层 */}
           <canvas
             ref={snowCanvasRef}
-            className="pointer-events-none absolute left-[24%] top-[14%] z-10 h-[48%] w-[36%]"
+            className="pointer-events-none absolute left-[42%] top-[18%] z-10 h-[33%] w-[28%]"
           />
+
+          {/* 1. 窗框遮罩层（底边对齐木窗台 top 50.8%，让伊丽莎白下半身藏在窗外，自然从窗台外探头进来！） */}
+          <div className="pointer-events-none absolute inset-x-0 top-[20%] z-10 h-[30.8%] overflow-hidden">
+            <div className="relative mx-auto h-full w-full max-w-4xl">
+              <WindowElizabeth
+                signText={elizabethSign}
+                highlighted={nextPendingStep?.key === 'desktopGuest'}
+                onClick={playStepWindowAndConfetti}
+                className="pointer-events-auto absolute -bottom-[16%] left-[51%] h-[96%] w-[22%] max-w-[116px] sm:left-[49%]"
+              />
+            </div>
+          </div>
 
           {/* 桂举牌名场面触发时的日漫速度线背景分镜层 */}
           {katsuraMood === 'signCutIn' && (
@@ -476,15 +489,7 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
 
           {/* 核心舞台对齐框 */}
           <div className="relative mx-auto h-full w-full max-w-4xl">
-            {/* 1. 窗台位置（稳稳站在深蓝雪夜木窗台沿上）：大方露身的伊丽莎白 */}
-            <WindowElizabeth
-              signText={elizabethSign}
-              highlighted={nextPendingStep?.key === 'desktopGuest'}
-              onClick={playStepWindowAndConfetti}
-              className="absolute left-[37%] top-[35%] z-10 h-[23%] max-h-[112px] w-[20%] max-w-[112px] sm:left-[53%] sm:top-[37%]"
-            />
-
-            {/* 2. 暖桌左侧后排：桂小太郎（原著高清动画半身立绘，完整露出上半身与面碗/木牌） */}
+            {/* 2. 暖桌左侧后排：桂小太郎（底边自然贴合画框与 2D 赛璐璐暖桌棉被，彻底消除腰部截断线） */}
             <KatsuraCharacter
               mood={katsuraMood}
               signText={NEW_YEAR_CONFIG.katsuraSignText}
@@ -493,69 +498,59 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
                 nextPendingStep?.key === 'katsuraCombo'
               }
               onClick={handleStageKatsuraTap}
-              className="absolute bottom-[15%] left-[1%] z-20 h-[72%] max-h-[340px] w-[46%] max-w-[270px] sm:left-[6%]"
+              className="absolute bottom-[9%] left-0 z-20 h-[72%] max-h-[345px] w-[52%] max-w-[280px] sm:bottom-0 sm:left-[12%] sm:h-[78%] sm:max-h-[375px] sm:w-[47%]"
             />
 
-            {/* 3. 中央偏下：江户红白格纹被暖桌（高度控制在底部 27%，绝不遮挡角色胸口与脸部） */}
-            <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 h-[27%] w-[94%] -translate-x-1/2 sm:w-[82%]">
-              <svg
-                viewBox="0 0 680 180"
-                preserveAspectRatio="none"
-                className="h-full w-full overflow-visible"
-              >
-                <ellipse cx="340" cy="155" rx="280" ry="22" fill="url(#lantern-warm-glow)" />
-                {/* 红白格纹暖桌棉被裙摆 */}
-                <path
-                  d="M 78,44 L 602,44 C 638,84 662,134 668,168 C 550,184 130,184 12,168 C 18,134 42,84 78,44 Z"
-                  fill="url(#kotatsu-gingham)"
-                  stroke="#2E2420"
-                  strokeWidth="3.6"
-                  strokeLinejoin="round"
-                />
-                {/* 胡桃木暖桌桌面 */}
-                <path
-                  d="M 96,16 L 584,16 L 622,58 L 58,58 Z"
-                  fill="#7B4F32"
-                  stroke="#2E2420"
-                  strokeWidth="3.6"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M 58,58 L 622,58 L 618,70 L 62,70 Z"
-                  fill="#593822"
-                  stroke="#2E2420"
-                  strokeWidth="3.2"
-                  strokeLinejoin="round"
-                />
-              </svg>
+            {/* 3. 中央前景：同画风 2D 赛璐璐手绘红白格纹暖桌贴图 + 榻榻米底部柔和阴影 */}
+            <div className="pointer-events-none absolute bottom-0 left-1/2 z-20 flex h-[35%] w-[96%] -translate-x-1/2 items-end justify-center sm:w-[78%]">
+              <div
+                aria-hidden="true"
+                className="absolute bottom-[3%] h-[18%] w-[90%] rounded-full bg-[#4A301A]/28 blur-[8px]"
+              />
+              <img
+                src={kotatsuTableUrl}
+                alt="江户红白格纹暖桌"
+                draggable={false}
+                className="relative h-full w-full object-contain object-bottom"
+              />
             </div>
 
-            {/* 4. 暖桌右侧（z-30 高于暖桌图层！）：轻松熊完整全身露出，手捧烤年糕与三色团子，零遮挡！ */}
+            {/* 4. 暖桌右侧榻榻米坐席（z-30）：轻松熊完整露出，带柔和地面接触影 */}
             <RilakkumaCharacter
               mochiActive={mochiActive}
               highlighted={nextPendingStep?.key === 'rilakkumaMochi'}
               onTriggerMochi={playStepRilakkumaMochi}
-              className="absolute bottom-[9%] right-[1%] z-30 h-[62%] max-h-[285px] w-[43%] max-w-[245px] sm:right-[6%]"
+              className="absolute bottom-[7%] right-[1%] z-30 h-[58%] max-h-[268px] w-[42%] max-w-[235px] sm:right-[7%]"
             />
 
-            {/* 5. 暖桌桌面正中偏右（z-30）：蜜柑竹筐里的杰士塔威 */}
+            {/* 5. 暖桌木桌面中央（z-30）：蜜柑竹筐里的杰士塔威 */}
             <MikanJustawayBasket
               ticking={justawayTicking}
               popping={justawayPopping}
               highlighted={nextPendingStep?.key === 'desktopGuest'}
               onClick={playStepWindowAndConfetti}
-              className="absolute bottom-[17%] left-[47%] z-30 h-[26%] max-h-[118px] w-[22%] max-w-[118px] -translate-x-1/2 sm:left-[50%]"
+              className="absolute bottom-[22%] left-[48%] z-30 h-[24%] max-h-[112px] w-[21%] max-w-[112px] -translate-x-1/2 sm:left-[49%]"
             />
 
-            {/* 6. 前景正中央 C 位（z-40 放大醒目！）：系红白头巾拿小扫把的鼻孔鸡 */}
+            {/* 6. 前景正中 C 位棉被边（z-40）：系红白头巾拿小扫把的鼻孔鸡 */}
             <KiiroitoriCharacter
               angryPuff={kiiroAngry}
               frizzyHair={kiiroFrizzy}
               highlighted={nextPendingStep?.key === 'kiiroPuff'}
               onClick={playStepKiiroPuff}
-              className="absolute bottom-[2%] left-[33%] z-40 h-[34%] max-h-[152px] w-[27%] max-w-[146px] -translate-x-1/2 sm:left-[36%]"
+              className="absolute bottom-[3%] left-[34%] z-40 h-[31%] max-h-[142px] w-[25%] max-w-[138px] -translate-x-1/2 sm:left-[37%]"
             />
           </div>
+
+          {/* 动画后期「摄影」统一暖光环境滤镜层：让背景、暖桌与所有角色共享和纸行灯的温柔暖杏色温 */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-40 mix-blend-soft-light"
+            style={{
+              background:
+                'radial-gradient(circle at 76% 68%, rgba(255, 212, 140, 0.42) 0%, rgba(255, 226, 176, 0.18) 55%, rgba(36, 48, 78, 0.15) 100%)',
+            }}
+          />
         </div>
 
         {/* ==================== 区域三：底部独立漫画台词框 + 循序渐进剧情推进栏 ==================== */}

@@ -73,11 +73,17 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
       )}
 
       <div className="relative h-full w-full">
+        {/* 榻榻米柔和接触投影（消除悬浮贴图感） */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-[1%] left-[12%] right-[12%] h-[10%] rounded-full bg-[#4A2E1B]/30 blur-[6px]"
+        />
         <img
           src={rilakkumaUrl}
           alt="轻松熊 Rilakkuma"
           draggable={false}
-          className="h-full w-full object-contain object-bottom drop-shadow-[2px_4px_0_rgba(46,36,32,0.22)]"
+          style={{ filter: 'sepia(0.06) brightness(0.99)' }}
+          className="relative h-full w-full object-contain object-bottom"
         />
 
         {/* 动态二次贝塞尔烤年糕糯米拉丝特效层（精准对齐轻松熊右爪举着的烤年糕位置：x~38%, y~62%） */}

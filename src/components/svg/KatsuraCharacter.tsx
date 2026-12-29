@@ -60,7 +60,8 @@ export const KatsuraCharacter: React.FC<KatsuraCharacterProps> = ({
           src={spriteSrc}
           alt="桂小太郎"
           draggable={false}
-          className="h-full w-full object-contain object-bottom drop-shadow-[2px_4px_0_rgba(46,36,32,0.22)]"
+          style={{ filter: 'sepia(0.09) saturate(1.03) contrast(0.99)' }}
+          className="h-full w-full object-contain object-bottom"
         />
 
         {/* 常规态：荞麦面碗上方叠加动态袅袅漫画热气 */}
