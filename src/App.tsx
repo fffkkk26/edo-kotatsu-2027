@@ -10,8 +10,18 @@ import { Act4OmikujiLetter } from './components/scenes/Act4OmikujiLetter';
 import { PostcardModal } from './components/modals/PostcardModal';
 import { renderPostcardDataUrl } from './utils/postcardRenderer';
 
+function getInitialAct(): ActId {
+  if (typeof window !== 'undefined') {
+    const param = new URLSearchParams(window.location.search).get('act');
+    if (param === '2') return 2;
+    if (param === '3') return 3;
+    if (param === '4') return 4;
+  }
+  return 1;
+}
+
 export const App: React.FC = () => {
-  const [act, setAct] = useState<ActId>(1);
+  const [act, setAct] = useState<ActId>(getInitialAct);
 
   const [unlockedEggs, setUnlockedEggs] = useState<Record<EasterEggKey, boolean>>({
     katsuraSign: false,

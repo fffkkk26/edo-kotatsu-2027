@@ -7,19 +7,16 @@ interface JustawayProps {
   popping: boolean;
   highlighted?: boolean;
   onClick: () => void;
-  className?: string;
 }
 
 /**
- * 暖桌桌面蜜柑竹筐里的 Justaway（杰士塔威）高清 2D 彩漫立绘组件
- * 点击摇晃后「砰!!」地撒出无害迎春冬梅花瓣雨
+ * 暖桌桌面蜜柑竹筐与杰士塔威（内部仅用 relative w-full，带朝向左下方的深暖棕桌面接触阴影）
  */
 export const MikanJustawayBasket: React.FC<JustawayProps> = ({
   ticking,
   popping,
   highlighted = false,
   onClick,
-  className = '',
 }) => {
   return (
     <div
@@ -28,23 +25,29 @@ export const MikanJustawayBasket: React.FC<JustawayProps> = ({
       onClick={onClick}
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
       aria-label="蜜柑筐里的杰士塔威"
-      className={`relative cursor-pointer select-none transition-transform hover:scale-105 active:scale-95 ${className}`}
+      className="relative w-full cursor-pointer select-none transition-transform hover:scale-105 active:scale-95"
     >
       {highlighted && (
         <div
           className="animate-lantern pointer-events-none absolute -inset-2 -z-10 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,228,181,0.85) 0%, rgba(246,176,108,0) 72%)',
+              'radial-gradient(circle, rgba(255,216,152,0.6) 0%, rgba(246,176,108,0) 72%)',
           }}
         />
       )}
 
-      {/* 迎春花瓣迷你漫画礼花特效 */}
+      {/* 贴合胡桃木桌面的左下方深暖棕椭圆接触投影 */}
+      <div
+        aria-hidden="true"
+        style={{ transform: 'translateX(-8%) skewX(-18deg)' }}
+        className="pointer-events-none absolute -bottom-[3%] left-[10%] right-[12%] h-[16%] rounded-full bg-[#2E180B]/45 blur-[3.5px]"
+      />
+
       {popping && (
         <svg
           viewBox="0 0 180 140"
-          className="animate-manga-pop pointer-events-none absolute -top-10 left-1/2 h-28 w-36 -translate-x-1/2 overflow-visible"
+          className="animate-manga-pop pointer-events-none absolute -top-9 left-1/2 h-24 w-32 -translate-x-1/2 overflow-visible"
         >
           <path
             d="M 90,95 L 38,34 M 90,95 L 90,14 M 90,95 L 142,34 M 90,95 L 164,70 M 90,95 L 16,70"
@@ -59,8 +62,6 @@ export const MikanJustawayBasket: React.FC<JustawayProps> = ({
             { x: 142, y: 34, c: '#FFE4B5', r: 7 },
             { x: 18, y: 68, c: '#FFE4B5', r: 6 },
             { x: 162, y: 68, c: '#F2B8B5', r: 6.5 },
-            { x: 64, y: 24, c: '#FFFDF8', r: 5 },
-            { x: 118, y: 24, c: '#F2B8B5', r: 5.5 },
           ].map((p, idx) => (
             <circle
               key={idx}
@@ -75,17 +76,14 @@ export const MikanJustawayBasket: React.FC<JustawayProps> = ({
         </svg>
       )}
 
-      {/* 桌面竹筐接触柔影 */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-[2%] left-[15%] right-[15%] h-[12%] rounded-full bg-[#3A2010]/35 blur-[4px]"
-      />
       <img
         src={justawayUrl}
         alt="蜜柑筐与杰士塔威"
         draggable={false}
-        style={{ filter: 'sepia(0.06)' }}
-        className={`relative h-full w-full object-contain object-bottom ${
+        style={{
+          filter: 'drop-shadow(1.5px -0.5px 2px rgba(255, 198, 120, 0.25))',
+        }}
+        className={`relative block h-auto w-full select-none ${
           ticking ? 'animate-justaway' : ''
         }`}
       />
@@ -97,18 +95,15 @@ interface ElizabethWindowProps {
   signText: string | null;
   highlighted?: boolean;
   onClick: () => void;
-  className?: string;
 }
 
 /**
- * 窗台边大方探出半身的伊丽莎白 高清 2D 彩漫立绘组件
- * - 精准在伊丽莎白高举的空白木牌内显示短印记，并在上方弹出清晰易读的夸奖木牌特写
+ * 窗外冬夜冷光融合版伊丽莎白（压暗亮度 + 靛蓝夜色冷调，融于雪夜窗外）
  */
 export const WindowElizabeth: React.FC<ElizabethWindowProps> = ({
   signText,
   highlighted = false,
   onClick,
-  className = '',
 }) => {
   return (
     <div
@@ -116,43 +111,43 @@ export const WindowElizabeth: React.FC<ElizabethWindowProps> = ({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => e.key === 'Enter' && onClick()}
-      aria-label="窗边的伊丽莎白"
-      className={`group relative cursor-pointer select-none transition-transform duration-300 hover:-translate-y-1 active:scale-95 ${className}`}
+      aria-label="窗外的伊丽莎白"
+      className="group relative w-full cursor-pointer select-none transition-transform duration-300 hover:-translate-y-0.5 active:scale-95"
     >
       {highlighted && (
         <div
-          className="animate-lantern pointer-events-none absolute -inset-2 -z-10 rounded-full"
+          className="animate-lantern pointer-events-none absolute inset-1 -z-10 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,228,181,0.85) 0%, rgba(246,176,108,0) 72%)',
+              'radial-gradient(circle, rgba(180,205,255,0.38) 0%, rgba(120,150,220,0) 72%)',
           }}
         />
       )}
 
-      <div className="relative h-full w-full">
-        <img
-          src={elizabethUrl}
-          alt="伊丽莎白"
-          draggable={false}
-          style={{ filter: 'brightness(0.96) sepia(0.05)' }}
-          className="h-full w-full object-contain object-bottom"
-        />
+      <img
+        src={elizabethUrl}
+        alt="伊丽莎白"
+        draggable={false}
+        style={{
+          filter: 'brightness(0.92) contrast(0.94)',
+        }}
+        className="block h-auto w-full select-none"
+      />
 
-        {/* 伊丽莎白手里木牌上的书法印字 (left 53%, top 4%, width 44%, height 41%, rotate 8deg) */}
-        <div
-          style={{
-            left: '53.5%',
-            top: '5%',
-            width: '43%',
-            height: '39%',
-            transform: 'rotate(8deg)',
-          }}
-          className="pointer-events-none absolute flex items-center justify-center p-0.5 text-center"
-        >
-          <span className="font-serif text-[8px] font-black leading-tight text-[#2E2420] sm:text-[10px]">
-            {signText ? '跨年大吉' : '点我举牌'}
-          </span>
-        </div>
+      {/* 木牌上的冷夜调墨字 */}
+      <div
+        style={{
+          left: '53.5%',
+          top: '5%',
+          width: '43%',
+          height: '39%',
+          transform: 'rotate(8deg)',
+        }}
+        className="pointer-events-none absolute flex items-center justify-center p-0.5 text-center"
+      >
+        <span className="font-serif text-[7px] font-black leading-tight text-[#25304A] sm:text-[8.5px]">
+          {signText ? '跨年吉' : '举牌'}
+        </span>
       </div>
     </div>
   );

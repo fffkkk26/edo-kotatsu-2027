@@ -5,21 +5,21 @@ interface KiiroitoriCharacterProps {
   angryPuff: boolean;
   frizzyHair?: boolean;
   highlighted?: boolean;
+  showGroundShadow?: boolean;
   onClick: () => void;
   className?: string;
 }
 
 /**
- * San-X 官方 2D 绘本画风 鼻孔鸡 (Kiiroitori) 高清透明立绘可交互组件
- * - 放大放置在暖桌正前方 C 位，一眼可见圆滚滚黄团子身、红白头巾、小扫把与两个大鼻孔
- * - 点击气鼓鼓跺脚，从正中大鼻孔向两侧喷出两股漫画小白气
+ * San-X 鼻孔鸡组件（内部仅用 relative，禁止在外层向 className 传入 absolute）
  */
 export const KiiroitoriCharacter: React.FC<KiiroitoriCharacterProps> = ({
   angryPuff,
   frizzyHair = false,
   highlighted = false,
+  showGroundShadow = false,
   onClick,
-  className = '',
+  className = 'w-full',
 }) => {
   return (
     <div
@@ -37,60 +37,53 @@ export const KiiroitoriCharacter: React.FC<KiiroitoriCharacterProps> = ({
           className="animate-lantern pointer-events-none absolute -inset-2 -z-10 rounded-full"
           style={{
             background:
-              'radial-gradient(circle, rgba(255,228,181,0.88) 0%, rgba(246,176,108,0) 72%)',
+              'radial-gradient(circle, rgba(255,216,152,0.65) 0%, rgba(246,176,108,0) 72%)',
           }}
         />
       )}
 
-      <div className="relative h-full w-full">
-        {/* 暖桌棉被接触柔影 */}
+      {/* 朝向左下方的深暖棕榻榻米接触阴影（与右侧落地灯光源方向一致） */}
+      {showGroundShadow && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-[2%] left-[22%] right-[18%] h-[11%] rounded-full bg-[#422315]/32 blur-[5px]"
+          style={{ transform: 'translateX(-7%) skewX(-16deg)' }}
+          className="pointer-events-none absolute -bottom-[4%] left-[12%] right-[14%] h-[16%] rounded-full bg-[#3E2412]/38 blur-[4px]"
         />
-        <img
-          src={kiiroUrl}
-          alt="鼻孔鸡 Kiiroitori"
-          draggable={false}
-          style={{ filter: 'sepia(0.06) brightness(0.99)' }}
-          className={`relative h-full w-full object-contain object-bottom transition-transform ${
-            frizzyHair ? 'scale-105 -rotate-2' : ''
-          }`}
-        />
+      )}
 
-        {/* 点击催场吐槽时：从正中两个大鼻孔向左右喷出漫画小白气 + 十字吐槽青筋 */}
-        {angryPuff && (
-          <svg
-            viewBox="0 0 200 200"
-            className="animate-manga-pop pointer-events-none absolute inset-0 h-full w-full overflow-visible"
-          >
-            {/* 右额头漫画生气十字纹 */}
-            <g transform="translate(132, 34)" stroke="#D95843" strokeWidth="4" strokeLinecap="round">
-              <path d="M 0,6 Q 8,8 10,0" fill="none" />
-              <path d="M 16,0 Q 18,8 26,6" fill="none" />
-              <path d="M 0,16 Q 8,14 10,22" fill="none" />
-              <path d="M 16,22 Q 18,14 26,16" fill="none" />
-            </g>
+      <img
+        src={kiiroUrl}
+        alt="鼻孔鸡 Kiiroitori"
+        draggable={false}
+        style={{
+          filter: 'drop-shadow(1.5px -0.5px 2px rgba(255, 198, 120, 0.28))',
+        }}
+        className={`relative block h-auto w-full select-none transition-transform ${
+          frizzyHair ? 'scale-105 -rotate-2' : ''
+        }`}
+      />
 
-            {/* 左鼻孔喷出的漫画白气团 */}
-            <path
-              d="M 90,94 L 44,106 C 32,100 18,108 22,120 C 12,128 24,142 38,136 C 46,144 60,134 56,122 Z"
-              fill="#FFFDF8"
-              stroke="#2E2420"
-              strokeWidth="3.2"
-              strokeLinejoin="round"
-            />
-            {/* 右鼻孔喷出的漫画白气团 */}
-            <path
-              d="M 110,94 L 156,106 C 168,100 182,108 178,120 C 188,128 176,142 162,136 C 154,144 140,134 144,122 Z"
-              fill="#FFFDF8"
-              stroke="#2E2420"
-              strokeWidth="3.2"
-              strokeLinejoin="round"
-            />
-          </svg>
-        )}
-      </div>
+      {angryPuff && (
+        <svg
+          viewBox="0 0 200 200"
+          className="animate-manga-pop pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+        >
+          <path
+            d="M 90,94 L 40,106 C 28,100 14,108 18,120 C 8,128 20,142 34,136 C 42,144 56,134 52,122 Z"
+            fill="#FFF9EE"
+            stroke="#2E2420"
+            strokeWidth="3.4"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 110,94 L 160,106 C 172,100 186,108 182,120 C 192,128 180,142 166,136 C 158,144 144,134 148,122 Z"
+            fill="#FFF9EE"
+            stroke="#2E2420"
+            strokeWidth="3.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
     </div>
   );
 };
