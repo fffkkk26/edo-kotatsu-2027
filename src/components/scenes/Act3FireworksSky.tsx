@@ -179,7 +179,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
         })),
       ];
 
-      // 均匀抽样而非截断末尾，确保「刘妍芯」与「2027 新年快乐！」两行笔画均完整呈现
+      // 均匀抽样而非截断末尾，确保「刘岩心」与「2027 新年快乐！」两行笔画均完整呈现
       const maxStars = 1750;
       const stride = combined.length > maxStars ? Math.ceil(combined.length / maxStars) : 1;
       const sampled = combined.filter((_, i) => i % stride === 0);
@@ -341,7 +341,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
       }
 
       if (kind === 'yanxin617') {
-        // 刘妍芯专属：中央发光暖奶油「617」+ 外圈浪漫淡樱粉爱心花瓣光环
+        // 刘岩心专属：中央发光暖奶油「617」+ 外圈浪漫淡樱粉爱心花瓣光环
         pts617.forEach((p) => {
           list.push({
             vx: p.dx * 0.022,
@@ -599,7 +599,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
       >
         <canvas ref={canvasRef} className="absolute inset-0 z-10 h-full w-full" />
 
-        {/* 顶部章节与触控提示 + 刘妍芯专属烟花按钮 */}
+        {/* 顶部章节与触控提示 + 刘岩心专属烟花按钮 */}
         <div className="pointer-events-none relative z-20 flex flex-col items-start gap-2 px-3 pt-3 pr-24 sm:flex-row sm:items-center sm:gap-2.5 sm:px-5 sm:pt-4 sm:pr-32">
           <div className="flex items-center gap-1.5 rounded-full border-[1.8px] border-[#FFE4B5]/50 bg-[#172136]/80 px-3 py-1 text-[11px] font-medium tracking-wider text-[#FFE4B5]">
             <span className="font-serif font-bold text-[#F2B8B5]">第三幕 · {recipient}的零点星空</span>
@@ -657,7 +657,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
                   className="scale-95 sm:scale-105"
                 />
                 <MangaBubble
-                  text="妍芯今年也要轻松暖洋洋呐～"
+                  text="岩心今年也要轻松暖洋洋呐～"
                   variant="cloud"
                   speakerTag="轻松熊"
                   tail="bottom-center"

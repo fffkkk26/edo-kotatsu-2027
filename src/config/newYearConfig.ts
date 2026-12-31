@@ -70,7 +70,7 @@ export interface NewYearConfig {
 }
 
 export const NEW_YEAR_CONFIG: NewYearConfig = {
-  recipientName: '刘妍芯',
+  recipientName: '刘岩心',
   senderName: '方康铖',
   targetNewYearIso: '2027-01-01T00:00:00+08:00',
   customBgmUrl: '',
