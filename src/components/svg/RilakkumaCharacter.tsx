@@ -5,49 +5,61 @@ interface RilakkumaCharacterProps {
   mochiActive: boolean;
   zipperOpen?: boolean;
   showZipperPull?: boolean;
+  showDragHint?: boolean;
   highlighted?: boolean;
+  onMochiStretchStart?: () => void;
   onTriggerMochi: () => void;
   onTriggerZipper?: () => void;
 }
 
 /**
  * San-X 轻松熊组件（内部仅用 relative w-full，由外层纯 absolute 容器定位进 Layer 2，下半身自然窝入 Layer 3 暖桌被中）
- * 支持点击/向上拖拽烤年糕拉丝，以及筹备完成后点击侧后方淡蓝小拉链偷看蓝白波点里衬彩蛋
+ * 支持按住向上/向外拖拽烤年糕拉丝（也兼容轻点），以及筹备完成后点击侧后方淡蓝小拉链偷看蓝白波点里衬彩蛋
  */
 export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
   mochiActive,
   zipperOpen = false,
   showZipperPull = false,
+  showDragHint = false,
   highlighted = false,
+  onMochiStretchStart,
   onTriggerMochi,
   onTriggerZipper,
 }) => {
   const [dragVec, setDragVec] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const startRef = useRef<{ x: number; y: number } | null>(null);
+  const stretchNotifiedRef = useRef(false);
 
   const handlePointerDown = (e: React.PointerEvent) => {
     (e.currentTarget as Element).setPointerCapture(e.pointerId);
     startRef.current = { x: e.clientX, y: e.clientY };
+    stretchNotifiedRef.current = false;
     setDragging(true);
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
     if (!dragging || !startRef.current) return;
-    const dx = Math.max(-45, Math.min(45, (e.clientX - startRef.current.x) * 0.5));
-    const dy = Math.max(-55, Math.min(35, (e.clientY - startRef.current.y) * 0.5));
+    const dx = Math.max(-45, Math.min(45, (e.clientX - startRef.current.x) * 0.55));
+    const dy = Math.max(-62, Math.min(35, (e.clientY - startRef.current.y) * 0.55));
     setDragVec({ x: dx, y: dy });
+
+    if (!stretchNotifiedRef.current && Math.hypot(dx, dy) > 10) {
+      stretchNotifiedRef.current = true;
+      onMochiStretchStart?.();
+    }
   };
 
   const handlePointerUp = () => {
     if (!dragging) return;
     setDragging(false);
     setDragVec({ x: 0, y: 0 });
+    stretchNotifiedRef.current = false;
     onTriggerMochi();
   };
 
   const autoPullX = mochiActive && !dragging ? -14 : dragVec.x;
-  const autoPullY = mochiActive && !dragging ? -32 : dragVec.y;
+  const autoPullY = mochiActive && !dragging ? -34 : dragVec.y;
   const pullLen = Math.hypot(autoPullX, autoPullY);
 
   return (
@@ -59,8 +71,8 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       onKeyDown={(e) => e.key === 'Enter' && onTriggerMochi()}
-      aria-label="轻松熊与烤年糕"
-      className="touch-none-strict group relative w-full cursor-pointer select-none transition-transform duration-300 hover:scale-[1.03] active:scale-[0.98]"
+      aria-label="轻松熊与烤年糕（按住向上拖拽拉丝）"
+      className="touch-none-strict group relative w-full cursor-grab select-none transition-transform duration-300 hover:scale-[1.03] active:cursor-grabbing active:scale-[0.98]"
     >
       {highlighted && (
         <div
@@ -81,6 +93,43 @@ export const RilakkumaCharacter: React.FC<RilakkumaCharacterProps> = ({
         }}
         className="block h-auto w-full select-none"
       />
+
+      {/* 年糕旁微动态手势箭头提示（教玩家按住烤年糕向上拖拉） */}
+      {showDragHint && !dragging && !mochiActive && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            left: '16%',
+            top: '38%',
+          }}
+          className="pointer-events-none z-20 flex flex-col items-center"
+        >
+          <svg
+            width="24"
+            height="34"
+            viewBox="0 0 24 34"
+            className="animate-bounce drop-shadow-[1px_1px_0_#2E2420]"
+          >
+            <path
+              d="M 12,30 L 12,7 M 6,13 L 12,6 L 18,13"
+              fill="none"
+              stroke="#FFE4B5"
+              strokeWidth="4.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M 12,30 L 12,7 M 6,13 L 12,6 L 18,13"
+              fill="none"
+              stroke="#D95843"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+      )}
 
       {/* 侧后方原作标志性淡蓝水滴小拉链头（紧贴棕熊右后背轮廓线，筹备完成后可点开偷看蓝白波点里衬） */}
       {showZipperPull && onTriggerZipper && (

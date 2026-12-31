@@ -90,6 +90,8 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
   const [sfxList, setSfxList] = useState<ActiveSfx[]>([]);
 
   const timersRef = useRef<number[]>([]);
+  const katsuraMoodResetRef = useRef<number | null>(null);
+  const mochiResetRef = useRef<number | null>(null);
   const freePlayIdxRef = useRef({ katsura: 0, rilakkuma: 0, kiiro: 0, elizabeth: 0 });
   const stepRef = useRef<PrepStep>(0);
   stepRef.current = step;
@@ -100,12 +102,31 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
     return id;
   };
 
+  /** 每次拉年糕时，让桂小太郎立刻切换为害羞星星眼可爱表情并延时恢复 */
+  const triggerKatsuraCuteReaction = (durationMs = 2600, withSparkle = true) => {
+    if (katsuraMoodResetRef.current !== null) {
+      window.clearTimeout(katsuraMoodResetRef.current);
+      katsuraMoodResetRef.current = null;
+    }
+    setKatsuraMood('starryLove');
+    if (withSparkle) {
+      soundEngine.playSparkleHeart();
+      spawnSfx('心动✦', '38%', '60%', '#E06368');
+    }
+    katsuraMoodResetRef.current = window.setTimeout(() => {
+      setKatsuraMood('calm');
+      katsuraMoodResetRef.current = null;
+    }, durationMs);
+  };
+
   useEffect(() => {
     // 刚进屋鼻孔鸡轻跳打招呼
     setKiiroAngry(true);
     const t = window.setTimeout(() => setKiiroAngry(false), 750);
     return () => {
       window.clearTimeout(t);
+      if (katsuraMoodResetRef.current !== null) window.clearTimeout(katsuraMoodResetRef.current);
+      if (mochiResetRef.current !== null) window.clearTimeout(mochiResetRef.current);
       timersRef.current.forEach((id) => window.clearTimeout(id));
     };
   }, []);
@@ -313,7 +334,7 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
           speaker: '鼻孔鸡',
           avatar: kiiroUrl,
           badgeColor: '#D4881E',
-          text: '面端好啦！快去看看暖桌右边馋烤年糕的轻松熊~',
+          text: '面端好啦！快按住暖桌右边轻松熊手里的烤年糕「向上拖拽」拉出长丝吧~（轻点也能拉丝哦）',
         });
         scheduleTimer(() => {
           setKiiroAngry(false);
@@ -371,7 +392,13 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
     }
   };
 
-  // 2. 点击或向上拖拽轻松熊烤年糕
+  // 拖拽烤年糕进行中：桂实时切换成害羞星星眼可爱表情
+  const handleMochiStretchStart = () => {
+    if (isActing || step === 0) return;
+    triggerKatsuraCuteReaction(2600, false);
+  };
+
+  // 2. 点击或向上拖拽轻松熊烤年糕（每次拉年糕都会让桂切换成可爱的星星眼表情）
   const handleRilakkumaInteraction = () => {
     if (isActing) return;
 
@@ -383,19 +410,23 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
         speaker: '轻松熊',
         avatar: rilakkumaUrl,
         badgeColor: '#9D6538',
-        text: 'Zzz……暖桌里好暖和呀，先帮鼻孔鸡叫醒左边发呆的桂吧～',
+        text: 'Zzz……暖桌里好暖和呀，先帮鼻孔鸡叫醒左边发呆的桂，再来按住烤年糕向上拉丝吧～',
       });
       return;
     }
 
-    // 主线第 2 步（step 1 -> step 2）：拉丝弹回 + 自动触发桂星星眼吐槽 + 鼻孔鸡发现橘子筐异响！
+    // 主线第 2 步（step 1 -> step 2）：拉丝弹回 + 桂立刻换上可爱星星眼表情 + 鼻孔鸡发现橘子筐异响！
     if (step === 1) {
       setIsActing(true);
       soundEngine.playMochiSnap();
       setMochiActive(true);
       onUnlockEgg('rilakkumaMochi');
+      onUnlockEgg('katsuraCombo');
       spawnSfx('滋溜—啵！', '54%', '48%', '#C76D32');
       setStep(2);
+
+      // 立刻让桂切换成可爱的害羞星星眼表情
+      triggerKatsuraCuteReaction(3300, true);
       setDialogue({
         speaker: '轻松熊',
         avatar: rilakkumaUrl,
@@ -403,23 +434,18 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
         text: NEW_YEAR_CONFIG.rilakkumaMochiStretchLine,
       });
 
-      // 1.5 秒后：自动触发桂的星星眼反差联动吐槽！
+      // 1.5 秒后：桂的星星眼反差吐槽台词
       scheduleTimer(() => {
-        soundEngine.playSparkleHeart();
-        setKatsuraMood('starryLove');
-        onUnlockEgg('katsuraCombo');
-        spawnSfx('心动✦', '38%', '60%', '#E06368');
         setDialogue({
           speaker: '桂小太郎',
           avatar: katsuraCalmUrl,
           badgeColor: '#385A8F',
           text: '这软乎乎的肉球和年糕……太犯规了吧！',
         });
-      }, 1550);
+      }, 1500);
 
       // 3.3 秒后：鼻孔鸡惊慌指着滴答响的橘子筐！
       scheduleTimer(() => {
-        setKatsuraMood('calm');
         setMochiActive(false);
         soundEngine.playKiiroPuff();
         setKiiroAngry(true);
@@ -439,30 +465,47 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
       return;
     }
 
-    // step 2 时点轻松熊：抱着团子提醒先看滴答响的橘子筐
+    // step 2 时再拉烤年糕：同样触发拉丝 & 桂可爱星星眼，再提醒检查橘子筐
     if (step === 2) {
-      soundEngine.playBubbleTap();
+      soundEngine.playMochiSnap();
+      setMochiActive(true);
+      if (mochiResetRef.current !== null) window.clearTimeout(mochiResetRef.current);
+      mochiResetRef.current = window.setTimeout(() => setMochiActive(false), 1800);
+      spawnSfx('滋溜—啵！', '54%', '48%', '#C76D32');
+      triggerKatsuraCuteReaction(2400, true);
       setDialogue({
         speaker: '轻松熊',
         avatar: rilakkumaUrl,
         badgeColor: '#9D6538',
-        text: '唔……桌中间的橘子筐一直在滴答响呐，先点开它看看是什么吧～',
+        text: '哇又拉出长丝啦，看桂都看入迷了～不过桌中间的橘子筐还在滴答响，先点它看看吧！',
       });
       return;
     }
 
-    // step === 3 筹备完成后：自由拉丝年糕与治愈语录
+    // step === 3 筹备完成后：每次拉年糕都让桂换上可爱的星星眼表情 + 轮换轻松熊/桂的温馨互动台词
     soundEngine.playMochiSnap();
     setMochiActive(true);
-    spawnSfx('啵！', '55%', '48%', '#C76D32');
+    if (mochiResetRef.current !== null) window.clearTimeout(mochiResetRef.current);
+    mochiResetRef.current = window.setTimeout(() => setMochiActive(false), 2000);
+    spawnSfx('滋溜—啵！', '55%', '48%', '#C76D32');
+    triggerKatsuraCuteReaction(2600, true);
+
     const idx = freePlayIdxRef.current.rilakkuma++;
-    setDialogue({
-      speaker: '轻松熊',
-      avatar: rilakkumaUrl,
-      badgeColor: '#9D6538',
-      text: NEW_YEAR_CONFIG.rilakkumaLines[idx % NEW_YEAR_CONFIG.rilakkumaLines.length],
-    });
-    scheduleTimer(() => setMochiActive(false), 1800);
+    if (idx % 2 === 0) {
+      setDialogue({
+        speaker: '桂小太郎',
+        avatar: katsuraCalmUrl,
+        badgeColor: '#385A8F',
+        text: '每次看轻松熊拉烤年糕……这软乎乎的画面实在太治愈、太犯规了！',
+      });
+    } else {
+      setDialogue({
+        speaker: '轻松熊',
+        avatar: rilakkumaUrl,
+        badgeColor: '#9D6538',
+        text: NEW_YEAR_CONFIG.rilakkumaLines[idx % NEW_YEAR_CONFIG.rilakkumaLines.length],
+      });
+    }
   };
 
   // 轻松熊背后小拉链自由彩蛋（step === 3 开放）
@@ -652,7 +695,7 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
         ? {
             left: '58.7%',
             bottom: '45.8%',
-            label: '点我拉年糕',
+            label: '按住向上拖拉年糕 ↑',
             onTap: handleRilakkumaInteraction,
           }
         : !isActing && step === 2
@@ -886,7 +929,9 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
                 mochiActive={mochiActive}
                 zipperOpen={zipperOpen}
                 showZipperPull={step === 3}
+                showDragHint={!isActing && step === 1}
                 highlighted={!isActing && step === 1}
+                onMochiStretchStart={handleMochiStretchStart}
                 onTriggerMochi={handleRilakkumaInteraction}
                 onTriggerZipper={handleRilakkumaZipper}
               />
@@ -1047,9 +1092,11 @@ export const Act2KotatsuRoom: React.FC<Act2Props> = ({
                   {dialogue.speaker}
                 </span>
                 <span className="truncate text-[10px] font-medium text-[#85674E] sm:text-[10.5px]">
-                  {step < 3
-                    ? `进度 ${step}/3 · 点击画面引导目标`
-                    : '完成 3/3 · 可自由点角色与拉链彩蛋'}
+                  {step === 1
+                    ? '提示：按住轻松熊烤年糕向上拖（或轻点）拉丝'
+                    : step < 3
+                      ? `进度 ${step}/3 · 点击画面引导目标`
+                      : '提示：按住烤年糕向上拉，每次都会让桂冒星星眼哦'}
                 </span>
               </div>
               <p
