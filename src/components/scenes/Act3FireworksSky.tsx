@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { NEW_YEAR_CONFIG } from '../../config/newYearConfig';
 import { soundEngine } from '../../audio/soundEngine';
 import { MangaBubble } from '../manga/MangaBubble';
 
@@ -13,7 +14,8 @@ type FireworkKind =
   | 'kiiroitori'
   | 'paw'
   | 'katsuraKanji'
-  | 'sakuraHeart';
+  | 'sakuraHeart'
+  | 'yanxin617';
 
 interface FireworkParticle {
   x: number;
@@ -59,6 +61,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
   onGoToOmikuji,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const recipient = NEW_YEAR_CONFIG.recipientName.trim() || '你';
   const [doorsOpened, setDoorsOpened] = useState(false);
   const [cheerStage, setCheerStage] = useState<0 | 1 | 2>(0);
   const [showNextBtn, setShowNextBtn] = useState(false);
@@ -71,6 +74,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
   const spawnFireworkRef = useRef<((x: number, y: number, forced?: FireworkKind) => void) | null>(
     null
   );
+  const spawnYanxinVolleyRef = useRef<(() => void) | null>(null);
   const lastDragSpawnRef = useRef<number>(0);
 
   // 循序渐进时间轴编排
@@ -82,7 +86,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
     return () => {
       [t1, t2, t3, t4].forEach((t) => window.clearTimeout(t));
     };
-  }, []);
+  }, [recipient]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -119,11 +123,13 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
       octx.font = font;
       octx.fillText(text, boxW / 2, boxH / 2);
 
-      const img = octx.getImageData(0, 0, boxW, boxH).data;
+        const img = octx.getImageData(0, 0, boxW, boxH).data;
       const pts: Array<{ dx: number; dy: number }> = [];
       for (let y = 0; y < boxH; y += step) {
         for (let x = 0; x < boxW; x += step) {
-          if (img[(y * boxW + x) * 4 + 3] > 120) {
+          const xi = Math.floor(x);
+          const yi = Math.floor(y);
+          if (img[(yi * boxW + xi) * 4 + 3] > 120) {
             pts.push({ dx: x - boxW / 2, dy: y - boxH / 2 });
           }
         }
@@ -134,33 +140,72 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
     const rebuildHeadlineParticles = () => {
       const isMobile = width < 560;
       const boxW = Math.min(Math.floor(width * 0.92), 680);
-      const boxH = isMobile ? 120 : 140;
-      const fontSize = isMobile ? Math.max(26, Math.floor(width * 0.078)) : 52;
-      const step = isMobile ? 3 : 4;
+      const boxH = isMobile ? 96 : 112;
+      const fontSize1 = isMobile ? Math.max(30, Math.floor(width * 0.095)) : 46;
+      const fontSize2 = isMobile ? Math.max(26, Math.floor(width * 0.078)) : 50;
+      const step = isMobile ? 2.6 : 4;
 
-      const pts = sampleTextPoints(
+      const ptsLine1 = sampleTextPoints(
+        recipient,
+        `900 ${fontSize1}px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif`,
+        boxW,
+        boxH,
+        step
+      );
+      const ptsLine2 = sampleTextPoints(
         '2027 新年快乐！',
-        `900 ${fontSize}px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif`,
+        `900 ${fontSize2}px "Songti SC", "STSong", "Noto Serif SC", Georgia, serif`,
         boxW,
         boxH,
         step
       );
 
       const centerX = width / 2;
-      const centerY = isMobile ? height * 0.24 : height * 0.23;
+      const centerY1 = isMobile ? height * 0.165 : height * 0.155;
+      const centerY2 = isMobile ? height * 0.255 : height * 0.265;
 
-      textStars = pts.slice(0, 950).map((pt, idx) => ({
-        x: centerX + (Math.random() - 0.5) * 80,
-        y: height * 0.65 + Math.random() * 30,
+      const combined: Array<{ dx: number; dy: number; line: 1 | 2; idx: number }> = [
+        ...ptsLine1.map((pt, idx) => ({
+          dx: pt.dx,
+          dy: centerY1 - centerY2 + pt.dy,
+          line: 1 as const,
+          idx,
+        })),
+        ...ptsLine2.map((pt, idx) => ({
+          dx: pt.dx,
+          dy: pt.dy,
+          line: 2 as const,
+          idx,
+        })),
+      ];
+
+      // 均匀抽样而非截断末尾，确保「刘妍芯」与「2027 新年快乐！」两行笔画均完整呈现
+      const maxStars = 1750;
+      const stride = combined.length > maxStars ? Math.ceil(combined.length / maxStars) : 1;
+      const sampled = combined.filter((_, i) => i % stride === 0);
+
+      textStars = sampled.map((pt) => ({
+        x: centerX + (Math.random() - 0.5) * 90,
+        y: height * 0.65 + Math.random() * 35,
         tx: centerX + pt.dx,
-        ty: centerY + pt.dy,
-        color: idx % 3 === 0 ? '#F2B8B5' : idx % 5 === 0 ? '#FFFDF7' : '#FFE4B5',
-        size: isMobile ? 1.55 : 2.0,
+        ty: centerY2 + pt.dy,
+        color:
+          pt.line === 1
+            ? pt.idx % 3 === 0
+              ? '#FFFDF7'
+              : '#F2B8B5'
+            : pt.idx % 4 === 0
+              ? '#F2B8B5'
+              : pt.idx % 2 === 0
+                ? '#F6B06C'
+                : '#FFE4B5',
+        size: isMobile ? 1.15 : 1.95,
         phase: Math.random() * Math.PI * 2,
       }));
     };
 
     const kanjiPts = sampleTextPoints('桂', '900 84px "Songti SC", "STSong", serif', 110, 110, 4);
+    const pts617 = sampleTextPoints('617', '900 68px "Songti SC", "STSong", Georgia, serif', 150, 96, 4);
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -295,6 +340,36 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
         return list;
       }
 
+      if (kind === 'yanxin617') {
+        // 刘妍芯专属：中央发光暖奶油「617」+ 外圈浪漫淡樱粉爱心花瓣光环
+        pts617.forEach((p) => {
+          list.push({
+            vx: p.dx * 0.022,
+            vy: p.dy * 0.022,
+            color: '#FFFDF7',
+            size: 2.0,
+          });
+        });
+        for (let i = 0; i < 52; i++) {
+          const t = (i / 52) * Math.PI * 2;
+          const hx = 16 * Math.pow(Math.sin(t), 3);
+          const hy = -(
+            13 * Math.cos(t) -
+            5 * Math.cos(2 * t) -
+            2 * Math.cos(3 * t) -
+            Math.cos(4 * t)
+          );
+          list.push({
+            vx: hx * 0.165,
+            vy: hy * 0.165,
+            color: i % 3 === 0 ? '#FFE4B5' : '#F2B8B5',
+            size: 3.1,
+            isPetal: true,
+          });
+        }
+        return list;
+      }
+
       if (kind === 'sakuraHeart') {
         for (let i = 0; i < 54; i++) {
           const t = (i / 54) * Math.PI * 2;
@@ -349,6 +424,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
       burstCounter++;
       // 默认直接开放包含樱花雨心形在内的全部限定造型烟花
       const cycle: FireworkKind[] = [
+        'yanxin617',
         'sakuraHeart',
         'rilakkuma',
         'classic',
@@ -385,6 +461,11 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
     };
 
     spawnFireworkRef.current = spawnFirework;
+    spawnYanxinVolleyRef.current = () => {
+      spawnFirework(width * 0.5, height * 0.42, 'yanxin617');
+      window.setTimeout(() => spawnFirework(width * 0.24, height * 0.36, 'sakuraHeart'), 240);
+      window.setTimeout(() => spawnFirework(width * 0.76, height * 0.36, 'sakuraHeart'), 420);
+    };
 
     // 循序渐进：拉门推开并敲响钟声 0.9s 后升起零点标题粒子，2.1s 后依次绽放主题烟花
     const headlineTimer = window.setTimeout(() => {
@@ -394,7 +475,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
     const seqTimer = window.setTimeout(() => {
       spawnFirework(width * 0.25, height * 0.38, 'rilakkuma');
       window.setTimeout(() => spawnFirework(width * 0.75, height * 0.36, 'kiiroitori'), 620);
-      window.setTimeout(() => spawnFirework(width * 0.5, height * 0.43, 'sakuraHeart'), 1240);
+      window.setTimeout(() => spawnFirework(width * 0.5, height * 0.43, 'yanxin617'), 1240);
     }, 2050);
 
     const autoTimer = window.setInterval(() => {
@@ -480,14 +561,14 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
       window.clearInterval(autoTimer);
       window.removeEventListener('resize', resize);
     };
-  }, []);
+  }, [recipient]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setRimLight((prev) => ({ ...prev, opacity: Math.max(0.36, prev.opacity * 0.88) }));
     }, 180);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [recipient]);
 
   const handleSkyPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -518,12 +599,25 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
       >
         <canvas ref={canvasRef} className="absolute inset-0 z-10 h-full w-full" />
 
-        {/* 顶部章节与触控提示 */}
-        <div className="pointer-events-none relative z-20 flex flex-wrap items-center justify-between gap-2 px-3 pt-3 pr-24 sm:px-5 sm:pt-4 sm:pr-32">
-          <div className="flex items-center gap-2 rounded-full border-[1.8px] border-[#FFE4B5]/50 bg-[#172136]/80 px-3 py-1 text-[11px] font-medium tracking-wider text-[#FFE4B5]">
-            <span className="font-serif font-bold text-[#F2B8B5]">第三幕 · 零点星空</span>
-            <span>| 点按或划动夜空放烟花</span>
+        {/* 顶部章节与触控提示 + 刘妍芯专属烟花按钮 */}
+        <div className="pointer-events-none relative z-20 flex flex-col items-start gap-2 px-3 pt-3 pr-24 sm:flex-row sm:items-center sm:gap-2.5 sm:px-5 sm:pt-4 sm:pr-32">
+          <div className="flex items-center gap-1.5 rounded-full border-[1.8px] border-[#FFE4B5]/50 bg-[#172136]/80 px-3 py-1 text-[11px] font-medium tracking-wider text-[#FFE4B5]">
+            <span className="font-serif font-bold text-[#F2B8B5]">第三幕 · {recipient}的零点星空</span>
+            <span className="hidden sm:inline">| 点按或划动夜空放烟花</span>
+            <span className="sm:hidden">| 点按夜空</span>
           </div>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              soundEngine.unlock();
+              spawnYanxinVolleyRef.current?.();
+            }}
+            className="pointer-events-auto rounded-full border-[1.8px] border-[#F2B8B5] bg-[#243456]/90 px-3 py-1 text-[11px] font-bold tracking-wider text-[#FFE4B5] shadow-[2px_2px_0_rgba(242,184,181,0.35)] transition-transform hover:scale-105 active:scale-95"
+          >
+            ✦ 为{recipient}放专属烟花
+          </button>
         </div>
 
         {/* 远方江户屋檐剪影 */}
@@ -547,7 +641,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
           <div className="mb-1 flex min-h-[58px] items-end justify-center gap-2 px-2 sm:gap-5">
             {cheerStage >= 1 && (
               <MangaBubble
-                text="2027 新年快乐！"
+                text={`${recipient}，2027 新年快乐！`}
                 variant="normal"
                 speakerTag="桂"
                 tail="bottom-center"
@@ -557,13 +651,13 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
             {cheerStage >= 2 && (
               <>
                 <MangaBubble
-                  text="新年快乐！！"
+                  text="617 新年快乐！！"
                   variant="burst"
                   tail="bottom-center"
                   className="scale-95 sm:scale-105"
                 />
                 <MangaBubble
-                  text="今年也要暖洋洋呐～"
+                  text="妍芯今年也要轻松暖洋洋呐～"
                   variant="cloud"
                   speakerTag="轻松熊"
                   tail="bottom-center"
