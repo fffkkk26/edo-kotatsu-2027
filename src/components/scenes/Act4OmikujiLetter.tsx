@@ -421,7 +421,7 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
                     {getLetterSalutation()}
                   </p>
 
-                  <div className="mt-3 space-y-3 text-[13.5px] leading-7 text-[#2E2420] sm:text-[14.5px] sm:leading-8">
+                  <div className="mt-3 space-y-3 break-words text-[13.5px] leading-7 text-[#2E2420] sm:text-[14.5px] sm:leading-8">
                     {NEW_YEAR_CONFIG.letter.paragraphs.map((para, index) => {
                       const show = visibleLines >= index + 2;
                       return (
@@ -483,12 +483,12 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
                       />
                       <text
                         x="32"
-                        y="27"
+                        y="26"
                         textAnchor="middle"
                         fill="#FCF6E8"
-                        fontSize="14.5"
+                        fontSize="11"
                         fontWeight="900"
-                        letterSpacing="2"
+                        letterSpacing="0.5"
                         className="font-serif"
                       >
                         {NEW_YEAR_CONFIG.letter.stampTop}
@@ -504,12 +504,12 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
                       />
                       <text
                         x="32"
-                        y="49"
+                        y="47"
                         textAnchor="middle"
                         fill="#FCF6E8"
-                        fontSize="14.5"
+                        fontSize="11"
                         fontWeight="900"
-                        letterSpacing="2"
+                        letterSpacing="0.5"
                         className="font-serif"
                       >
                         {NEW_YEAR_CONFIG.letter.stampBottom}

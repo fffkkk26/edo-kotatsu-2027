@@ -70,8 +70,8 @@ export interface NewYearConfig {
 }
 
 export const NEW_YEAR_CONFIG: NewYearConfig = {
-  recipientName: '',
-  senderName: '',
+  recipientName: '刘妍芯',
+  senderName: '方康铖',
   targetNewYearIso: '2027-01-01T00:00:00+08:00',
   customBgmUrl: '',
 
@@ -195,12 +195,11 @@ export const NEW_YEAR_CONFIG: NewYearConfig = {
     headline: '2027 新年快乐',
     defaultSalutation: '致 屏幕前特别的你：',
     paragraphs: [
-      '窗外的 2026 正伴着细雪慢慢收尾，屋里的暖桌刚刚烘得暖意融融。',
-      '这一年里，或许有过许多忙忙碌碌的时刻，但今晚可以把所有紧绷的节奏都先留在门外——像桂一样一本正经地等一场零点烟花，像轻松熊一样心安理得地咬一口软糯年糕。',
-      '愿你在 2027 年的每一天，都有热茶可温，有好梦可依；想去的地方都有晴朗好天气，放在心上的事都能如期开花。',
-      '新的一年，愿你自由、明亮、万事顺遂，常有温柔的小确幸不期而遇。',
+      'hello 617，新年快乐，这里是淓炕乘。emm虽然才认识了2个多月，但也挺长了吧，已经有五分熟了吧笑死了。给你做了个轻松熊和桂的小程序，祝你新年快乐吧。',
+      '617特懒一个人，其实一直在偷偷努力学习吧，我都已经猜到期末考试要考100分了，特牛逼吧。那祝你2027和轻松熊一样轻松吧，虽然这是不可能的，我吹牛逼呢。',
+      '2027年等会和你混到八分熟就可以展现我小学生本色了，可以可以。然后别懒了吧，今年还有体育期末考试和校园跑吧，那我看心情可以给你跑几个吧。',
     ],
-    dateNote: '二〇二七元旦 · 冬夜江户暖桌屋',
+    dateNote: '2027.1.1',
     defaultSignature: '江户暖桌待机室 · 敬呈',
     stampTop: '新年快乐',
     stampBottom: '岁岁平安',
@@ -209,10 +208,10 @@ export const NEW_YEAR_CONFIG: NewYearConfig = {
 
 export function getLetterSalutation(config: NewYearConfig = NEW_YEAR_CONFIG): string {
   const name = config.recipientName.trim();
-  return name ? `致 ${name}：` : config.letter.defaultSalutation;
+  return name ? `致 ${name}` : config.letter.defaultSalutation;
 }
 
 export function getLetterSignature(config: NewYearConfig = NEW_YEAR_CONFIG): string {
   const sender = config.senderName.trim();
-  return sender ? `${sender} · 敬呈` : config.letter.defaultSignature;
+  return sender ? sender : config.letter.defaultSignature;
 }

@@ -333,18 +333,18 @@ export async function renderPostcardDataUrl(
   ctx.textBaseline = 'top';
   ctx.fillText(getLetterSalutation(), letX + 38, letY + 34);
 
-  ctx.font = `400 23.5px ${sansFont}`;
+  ctx.font = `400 22.5px ${sansFont}`;
   let textY = letY + 88;
   const maxTextW = letW - 76;
 
   NEW_YEAR_CONFIG.letter.paragraphs.forEach((para) => {
     wrapCjkText(ctx, `　　${para}`, maxTextW).forEach((ln) => {
-      if (textY < letY + letH - 160) {
+      if (textY < letY + letH - 142) {
         ctx.fillText(ln, letX + 38, textY);
-        textY += 41;
+        textY += 37;
       }
     });
-    textY += 9;
+    textY += 10;
   });
 
   const stampSize = 110;
@@ -380,7 +380,7 @@ export async function renderPostcardDataUrl(
   ctx.stroke();
 
   ctx.fillStyle = PAPER;
-  ctx.font = `900 25px ${serifFont}`;
+  ctx.font = `900 21px ${serifFont}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(NEW_YEAR_CONFIG.letter.stampTop, 0, -20);
