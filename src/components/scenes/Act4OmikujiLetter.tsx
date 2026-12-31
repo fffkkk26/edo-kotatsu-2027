@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getLetterSalutation,
   getLetterSignature,
@@ -16,10 +16,33 @@ interface Act4Props {
   onBackToRoom: () => void;
 }
 
+const UNLOCK_TIMESTAMP = new Date(NEW_YEAR_CONFIG.targetNewYearIso).getTime();
+
+const LOCKED_TOAST_LINES = [
+  '桂正在门口严肃站岗：零点之前谁也不能偷看！',
+  '轻松熊说先吃口烤年糕，2027.1.1 00:00 再拆封嘛～',
+  '火漆还没松开呢，新年第一秒就能打开啦！',
+];
+
+function pad2(n: number): string {
+  return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+}
+
+function formatRemaining(ms: number) {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return { days, hours, minutes, seconds };
+}
+
 /**
  * 幕四：终幕祈愿 —— 分两步循序渐进呈现，画面从容不拥挤：
- * - 第一步 ('omikuji')：鼻孔鸡与神社木签筒专场，摇出 2027 专属吉签 → 点击「拆开给你的 2027 跨年信 →」
- * - 第二步 ('letter')：跨年漫画信笺逐行温柔浮现、盖朱红印章 → 点击「生成 2027 彩漫跨年纪念卡」
+ * - 第一步 ('omikuji')：鼻孔鸡与神社木签筒专场，摇出 2027 专属吉签
+ * - 第二步 ('letter')：
+ *   - 2027.01.01 00:00 (+08:00) 前：显示火漆封缄信封与倒计时，严格隐藏正文并锁定纪念卡生成
+ *   - 2027.01.01 00:00 (+08:00) 起：火漆松开，点击拆开信封后逐行浮现跨年信笺并可生成 9:16 纪念卡
  */
 export const Act4OmikujiLetter: React.FC<Act4Props> = ({
   drawnFortune,
@@ -28,17 +51,54 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
   onBackToFireworks,
   onBackToRoom,
 }) => {
+  const forceUnlockPreview = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('previewLetter') === '1';
+  }, []);
+
   const [subStage, setSubStage] = useState<'omikuji' | 'letter'>('omikuji');
   const [isShaking, setIsShaking] = useState(false);
   const [visibleLines, setVisibleLines] = useState(0);
   const [generatingCard, setGeneratingCard] = useState(false);
 
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [isEnvelopeOpened, setIsEnvelopeOpened] = useState(false);
+  const [envelopeShake, setEnvelopeShake] = useState(false);
+  const [lockedToast, setLockedToast] = useState<string | null>(null);
+
   const lastShakeTimeRef = useRef(0);
   const motionPermRequestedRef = useRef(false);
+  const toastIdxRef = useRef(0);
+  const shakeTimerRef = useRef<number | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
 
-  // 进入第二步（跨年信笺）时再启动逐行渐显动画，仪式感十足
+  const remainingMs = forceUnlockPreview ? 0 : Math.max(0, UNLOCK_TIMESTAMP - nowMs);
+  const isTimeUnlocked = remainingMs === 0;
+  const countdown = formatRemaining(remainingMs);
+
+  // 未解锁时每秒刷新一次倒计时，到达 2027.1.1 00:00 自动解锁
   useEffect(() => {
-    if (subStage !== 'letter') return;
+    if (forceUnlockPreview || isTimeUnlocked) return;
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [forceUnlockPreview, isTimeUnlocked]);
+
+  // 清理信封轻摇与气泡提示定时器
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  // 只有到达 2027.1.1 00:00 且用户拆开信封后，才启动逐行渐显动画
+  useEffect(() => {
+    if (subStage !== 'letter' || !isTimeUnlocked || !isEnvelopeOpened) {
+      setVisibleLines(0);
+      return;
+    }
     setVisibleLines(0);
     const total = NEW_YEAR_CONFIG.letter.paragraphs.length + 2;
     const timers: number[] = [];
@@ -50,7 +110,7 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
       );
     }
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [subStage]);
+  }, [subStage, isTimeUnlocked, isEnvelopeOpened]);
 
   const triggerDrawFortune = useCallback(() => {
     if (isShaking) return;
@@ -121,8 +181,32 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
     setSubStage('letter');
   };
 
+  const handleEnvelopeClick = () => {
+    if (!isTimeUnlocked) {
+      soundEngine.playBubbleTap();
+      setEnvelopeShake(false);
+      // 强制重新触发摇晃动画
+      window.requestAnimationFrame(() => {
+        setEnvelopeShake(true);
+      });
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+      shakeTimerRef.current = window.setTimeout(() => setEnvelopeShake(false), 460);
+
+      const line = LOCKED_TOAST_LINES[toastIdxRef.current % LOCKED_TOAST_LINES.length];
+      toastIdxRef.current += 1;
+      setLockedToast(line);
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = window.setTimeout(() => setLockedToast(null), 3200);
+      return;
+    }
+
+    soundEngine.playOmikujiReveal();
+    setLockedToast(null);
+    setIsEnvelopeOpened(true);
+  };
+
   const handleOpenPostcard = async () => {
-    if (generatingCard) return;
+    if (generatingCard || !isTimeUnlocked || !isEnvelopeOpened) return;
     setGeneratingCard(true);
     soundEngine.playBubbleTap();
     const fortune =
@@ -135,17 +219,19 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
     setGeneratingCard(false);
   };
 
+  const isLetterVisible = isTimeUnlocked && isEnvelopeOpened;
+
   return (
     <div className="relative flex h-[100dvh] w-full items-center justify-center bg-[#FCF6E8] p-2 sm:p-4">
       <div className="relative flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-xl border-[2.8px] border-[#2E2420] bg-[#FAF2E1] shadow-[4px_5px_0_rgba(46,36,32,0.16)]">
         {/* 顶部章节与返回导航条 */}
-        <header className="flex items-center justify-between border-b-[2px] border-[#2E2420] bg-[#FCF6E8] px-3 py-2.5 pr-24 sm:px-5 sm:pr-32">
-          <div className="flex items-center gap-2">
+        <header className="flex items-center justify-between gap-2 border-b-[2px] border-[#2E2420] bg-[#FCF6E8] px-3 py-2.5 pr-28 sm:px-5 sm:pr-32">
+          <div className="flex shrink-0 items-center gap-2">
             {subStage === 'letter' ? (
               <button
                 type="button"
                 onClick={() => setSubStage('omikuji')}
-                className="rounded-full border-[1.8px] border-[#2E2420] bg-[#FFFDF7] px-3 py-1 text-[11px] font-bold text-[#2E2420] active:scale-95"
+                className="shrink-0 whitespace-nowrap rounded-full border-[1.8px] border-[#2E2420] bg-[#FFFDF7] px-3 py-1 text-[11px] font-bold text-[#2E2420] active:scale-95"
               >
                 ← 重看吉签
               </button>
@@ -154,14 +240,14 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
                 <button
                   type="button"
                   onClick={onBackToFireworks}
-                  className="rounded-full border-[1.8px] border-[#2E2420] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-bold text-[#2E2420] active:scale-95"
+                  className="shrink-0 whitespace-nowrap rounded-full border-[1.8px] border-[#2E2420] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-bold text-[#2E2420] active:scale-95"
                 >
                   ← 星空烟花
                 </button>
                 <button
                   type="button"
                   onClick={onBackToRoom}
-                  className="rounded-full border-[1.8px] border-[#2E2420] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-bold text-[#2E2420] active:scale-95"
+                  className="shrink-0 whitespace-nowrap rounded-full border-[1.8px] border-[#2E2420] bg-[#FFFDF7] px-2.5 py-1 text-[11px] font-bold text-[#2E2420] active:scale-95"
                 >
                   暖桌屋
                 </button>
@@ -169,8 +255,21 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
             )}
           </div>
 
-          <span className="rounded-sm border-[1.5px] border-[#2E2420] bg-[#FFFDF7] px-2.5 py-0.5 font-serif text-[11px] font-bold tracking-wider text-[#8C5B3C]">
-            {subStage === 'omikuji' ? '终幕 (1/2) · 新岁御神签' : '终幕 (2/2) · 跨年寄语信笺'}
+          <span className="shrink-0 whitespace-nowrap rounded-sm border-[1.5px] border-[#2E2420] bg-[#FFFDF7] px-2 py-0.5 font-serif text-[11px] font-bold tracking-wider text-[#8C5B3C] sm:px-2.5">
+            <span className="hidden sm:inline">
+              {subStage === 'omikuji'
+                ? '终幕 (1/2) · 新岁御神签'
+                : isLetterVisible
+                  ? '终幕 (2/2) · 跨年寄语信笺'
+                  : '终幕 (2/2) · 2027 封缄信封'}
+            </span>
+            <span className="sm:hidden">
+              {subStage === 'omikuji'
+                ? '御神签'
+                : isLetterVisible
+                  ? '跨年信笺'
+                  : '封缄信封'}
+            </span>
           </span>
         </header>
 
@@ -367,7 +466,9 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
                         onClick={handleOpenLetter}
                         className="rounded-full border-[2.2px] border-[#2E2420] bg-[#D95843] px-5 py-2 text-xs font-black tracking-wider text-[#FFFDF7] shadow-[2.5px_2.5px_0_#2E2420] transition-transform hover:scale-[1.02] active:scale-95 sm:text-sm"
                       >
-                        收好吉签 · 拆开给你的 2027 跨年信 →
+                        {isTimeUnlocked
+                          ? '收好吉签 · 拆开给你的 2027 跨年信 →'
+                          : '收好吉签 · 查看 2027 封缄信封 →'}
                       </button>
                     </div>
                   </div>
@@ -375,8 +476,310 @@ export const Act4OmikujiLetter: React.FC<Act4Props> = ({
               </div>
             </div>
           </div>
+        ) : !isLetterVisible ? (
+          /* ==================== 步骤 2A：2027.1.1 00:00 火漆封缄信封 ==================== */
+          <>
+            <div className="manga-scroll flex flex-1 flex-col px-3.5 py-4 sm:px-7 sm:py-6">
+              {drawnFortune && (
+                <div className="mb-3 flex items-center justify-between rounded-lg border-[1.8px] border-[#D95843]/70 bg-[#FFFDF8] px-3 py-1.5 text-xs">
+                  <div>
+                    <span className="mr-2 rounded-sm bg-[#D95843] px-2 py-0.5 font-serif font-bold text-[#FFFDF7]">
+                      {drawnFortune.rank}
+                    </span>
+                    <span className="font-serif font-bold text-[#2E2420]">
+                      {drawnFortune.title}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#8C6A4F]">
+                    {isTimeUnlocked ? '可一并印入纪念卡' : '纪念卡将于零点解锁'}
+                  </span>
+                </div>
+              )}
+
+              <section className="manga-panel-soft relative flex flex-1 flex-col items-center justify-center overflow-hidden rounded-xl px-5 py-6 text-center sm:px-8 sm:py-8">
+                <div className="bg-halftone-warm pointer-events-none absolute inset-0 opacity-45" />
+
+                <div className="relative z-10 flex w-full max-w-md flex-col items-center">
+                  <span className="text-[10.5px] font-bold tracking-[0.24em] text-[#D95843]">
+                    SEALED LETTER · 2027.01.01 00:00
+                  </span>
+                  <h2 className="mt-1 font-serif text-xl font-black tracking-wider text-[#2E2420] sm:text-2xl">
+                    {isTimeUnlocked ? '零点已至 · 可以拆信啦' : '给你的 2027 跨年信'}
+                  </h2>
+
+                  {/* 轻点未解锁信封时的漫画风提醒气泡 */}
+                  <div className="mt-2.5 flex min-h-[34px] items-center justify-center">
+                    {lockedToast && (
+                      <div className="animate-manga-pop rounded-full border-[1.8px] border-[#2E2420] bg-[#FFE4B5] px-3.5 py-1 text-xs font-bold text-[#2E2420] shadow-[2px_2px_0_rgba(46,36,32,0.16)]">
+                        {lockedToast}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 2D 手绘漫画火漆信封 */}
+                  <button
+                    type="button"
+                    onClick={handleEnvelopeClick}
+                    aria-label={isTimeUnlocked ? '点击拆开 2027 跨年信封' : '2027.1.1 00:00 后方可拆封'}
+                    className={`group relative mt-1 w-full max-w-[330px] cursor-pointer focus:outline-none ${
+                      envelopeShake
+                        ? 'animate-envelope-wiggle'
+                        : 'transition-transform duration-300 hover:-translate-y-1 active:scale-[0.98]'
+                    }`}
+                  >
+                    <svg viewBox="0 0 360 235" className="h-auto w-full overflow-visible">
+                      {/* 纸片硬朗阴影 */}
+                      <rect
+                        x="14"
+                        y="16"
+                        width="336"
+                        height="208"
+                        rx="12"
+                        fill="rgba(46,36,32,0.14)"
+                      />
+                      {/* 信封主体 */}
+                      <rect
+                        x="8"
+                        y="10"
+                        width="336"
+                        height="208"
+                        rx="12"
+                        fill="#FFFDF7"
+                        stroke="#2E2420"
+                        strokeWidth="2.8"
+                      />
+                      {/* 内衬微暖底纹 */}
+                      <rect
+                        x="16"
+                        y="18"
+                        width="320"
+                        height="192"
+                        rx="8"
+                        fill="none"
+                        stroke="#E2D3BA"
+                        strokeWidth="1.4"
+                        strokeDasharray="6 5"
+                      />
+                      {/* 信封下方折痕 */}
+                      <path
+                        d="M 12,212 L 154,116 M 340,212 L 198,116"
+                        stroke="#E2D3BA"
+                        strokeWidth="1.6"
+                      />
+                      {/* 顶部三角封盖 */}
+                      <path
+                        d="M 10,16 L 176,130 L 342,16"
+                        fill="#F8EDD6"
+                        stroke="#2E2420"
+                        strokeWidth="2.6"
+                        strokeLinejoin="round"
+                      />
+                      <path
+                        d="M 28,22 L 176,119 L 324,22"
+                        fill="none"
+                        stroke="#D4C0A1"
+                        strokeWidth="1.3"
+                        strokeDasharray="5 4"
+                      />
+
+                      {/* 右上角新年小邮票 */}
+                      <g transform="translate(278, 28)">
+                        <rect
+                          x="0"
+                          y="0"
+                          width="48"
+                          height="56"
+                          rx="3"
+                          fill="#FCF6E8"
+                          stroke="#D95843"
+                          strokeWidth="1.8"
+                          strokeDasharray="4 2"
+                        />
+                        <circle cx="24" cy="23" r="9" fill="#F2B8B5" />
+                        <circle cx="24" cy="23" r="3" fill="#D95843" />
+                        <text
+                          x="24"
+                          y="47"
+                          textAnchor="middle"
+                          fill="#D95843"
+                          fontSize="10"
+                          fontWeight="900"
+                          className="font-serif"
+                        >
+                          2027
+                        </text>
+                      </g>
+
+                      {/* 左下角收件人称呼与邮戳提示 */}
+                      <text
+                        x="28"
+                        y="174"
+                        fill="#2E2420"
+                        fontSize="16"
+                        fontWeight="900"
+                        className="font-serif"
+                      >
+                        {getLetterSalutation()}
+                      </text>
+                      <text x="28" y="196" fill="#8C6A4F" fontSize="11" fontWeight="700">
+                        2027.1.1 00:00 启封
+                      </text>
+
+                      {/* 中央山茶朱红火漆印章（用纯 SVG animate 做光晕，避免 CSS transform 覆盖 translate） */}
+                      <g transform="translate(176, 126)">
+                        {isTimeUnlocked && (
+                          <circle cx="0" cy="0" r="33" fill="#F6B06C" fillOpacity="0.34">
+                            <animate
+                              attributeName="r"
+                              values="30;39;30"
+                              dur="2.2s"
+                              repeatCount="indefinite"
+                            />
+                            <animate
+                              attributeName="fill-opacity"
+                              values="0.22;0.52;0.22"
+                              dur="2.2s"
+                              repeatCount="indefinite"
+                            />
+                          </circle>
+                        )}
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="27"
+                          fill={isTimeUnlocked ? '#D95843' : '#C84E3A'}
+                          stroke="#9E3322"
+                          strokeWidth="2.6"
+                        />
+                        <circle
+                          cx="0"
+                          cy="0"
+                          r="21"
+                          fill="none"
+                          stroke="#FCF6E8"
+                          strokeOpacity="0.82"
+                          strokeWidth="1.5"
+                          strokeDasharray={isTimeUnlocked ? 'none' : '4 2.5'}
+                        />
+                        <text
+                          x="0"
+                          y={isTimeUnlocked ? 7 : 3}
+                          textAnchor="middle"
+                          fill="#FCF6E8"
+                          fontSize="21"
+                          fontWeight="900"
+                          className="font-serif"
+                        >
+                          {isTimeUnlocked ? '启' : '封'}
+                        </text>
+                        {!isTimeUnlocked && (
+                          <g transform="translate(0, 12)">
+                            <rect
+                              x="-5.5"
+                              y="-1"
+                              width="11"
+                              height="8"
+                              rx="1.5"
+                              fill="#FCF6E8"
+                            />
+                            <path
+                              d="M -3.2,-1 V -3.8 A 3.2,3.2 0 0,1 3.2,-3.8 V -1"
+                              fill="none"
+                              stroke="#FCF6E8"
+                              strokeWidth="1.6"
+                            />
+                          </g>
+                        )}
+                      </g>
+                    </svg>
+                  </button>
+
+                  {/* 倒计时或拆封引导 */}
+                  {!isTimeUnlocked ? (
+                    <div className="mt-5 w-full">
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        {countdown.days > 0 && (
+                          <div className="rounded-lg border-[1.8px] border-[#2E2420] bg-[#FCF6E8] px-3 py-1.5 shadow-[2px_2px_0_rgba(46,36,32,0.12)]">
+                            <span className="font-serif text-lg font-black tabular-nums text-[#D95843] sm:text-xl">
+                              {countdown.days}
+                            </span>
+                            <span className="ml-1 text-[11px] font-bold text-[#6E543F]">天</span>
+                          </div>
+                        )}
+                        <div className="rounded-lg border-[1.8px] border-[#2E2420] bg-[#FCF6E8] px-3 py-1.5 shadow-[2px_2px_0_rgba(46,36,32,0.12)]">
+                          <span className="font-serif text-lg font-black tabular-nums text-[#D95843] sm:text-xl">
+                            {pad2(countdown.hours)}
+                          </span>
+                          <span className="ml-1 text-[11px] font-bold text-[#6E543F]">时</span>
+                        </div>
+                        <div className="rounded-lg border-[1.8px] border-[#2E2420] bg-[#FCF6E8] px-3 py-1.5 shadow-[2px_2px_0_rgba(46,36,32,0.12)]">
+                          <span className="font-serif text-lg font-black tabular-nums text-[#D95843] sm:text-xl">
+                            {pad2(countdown.minutes)}
+                          </span>
+                          <span className="ml-1 text-[11px] font-bold text-[#6E543F]">分</span>
+                        </div>
+                        <div className="rounded-lg border-[1.8px] border-[#2E2420] bg-[#FCF6E8] px-3 py-1.5 shadow-[2px_2px_0_rgba(46,36,32,0.12)]">
+                          <span className="font-serif text-lg font-black tabular-nums text-[#D95843] sm:text-xl">
+                            {pad2(countdown.seconds)}
+                          </span>
+                          <span className="ml-1 text-[11px] font-bold text-[#6E543F]">秒</span>
+                        </div>
+                      </div>
+
+                      <p className="mt-3 text-xs leading-relaxed text-[#6E543F] sm:text-[13px]">
+                        火漆已封缄，将于 <strong className="text-[#2E2420]">2027.1.1 00:00</strong> 准时解锁
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex flex-col items-center">
+                      <p className="text-xs font-bold text-[#8C5B3C] sm:text-sm">
+                        ✨ 2027 零点已至，火漆已松开
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleEnvelopeClick}
+                        className="mt-3 rounded-full border-[2.4px] border-[#2E2420] bg-[#D95843] px-6 py-2.5 text-sm font-black tracking-wider text-[#FFFDF7] shadow-[3px_3px_0_#2E2420] transition-transform hover:scale-105 active:scale-95"
+                      >
+                        轻触火漆 · 拆开给你的 2027 跨年信
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
+
+            <footer className="flex flex-col items-center justify-between gap-2 border-t-[2px] border-[#2E2420] bg-[#FCF6E8] px-4 py-3 sm:flex-row">
+              {!isTimeUnlocked ? (
+                <>
+                  <p className="text-[11.5px] text-[#6E543F]">
+                    🔒 跨年信与 9:16 纪念卡将于 2027.1.1 00:00 准时解锁
+                  </p>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full cursor-not-allowed rounded-full border-[2px] border-[#2E2420]/40 bg-[#E6DCC8] px-5 py-2 text-xs font-bold tracking-wider text-[#6E543F] sm:w-auto sm:text-sm"
+                  >
+                    2027.1.1 00:00 解锁
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-[11.5px] text-[#6E543F]">
+                    拆开信封后可展读全文并生成 9:16 纪念明信片
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleEnvelopeClick}
+                    className="w-full rounded-full border-[2.4px] border-[#2E2420] bg-[#D95843] px-6 py-2.5 text-sm font-black tracking-wider text-[#FFFDF7] shadow-[3px_3px_0_#2E2420] transition-transform hover:scale-[1.02] active:scale-95 sm:w-auto"
+                  >
+                    拆开 2027 跨年信封
+                  </button>
+                </>
+              )}
+            </footer>
+          </>
         ) : (
-          /* ==================== 步骤 2：展读跨年信笺与生成纪念卡 ==================== */
+          /* ==================== 步骤 2B：展读跨年信笺与生成纪念卡 ==================== */
           <>
             <div className="manga-scroll flex-1 px-3.5 py-4 sm:px-7 sm:py-6">
               {/* 顶部已抽中吉签迷你胶囊提示 */}

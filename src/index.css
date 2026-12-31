@@ -275,3 +275,26 @@ body,
   background: rgba(46, 36, 32, 0.22);
   border-radius: 999px;
 }
+
+/* 封缄信封未到时间轻点摇晃反馈 */
+@keyframes envelopeWiggle {
+  0%, 100% {
+    transform: rotate(0deg) translateX(0);
+  }
+  20% {
+    transform: rotate(-2.8deg) translateX(-4px);
+  }
+  42% {
+    transform: rotate(2.6deg) translateX(4px);
+  }
+  64% {
+    transform: rotate(-1.8deg) translateX(-2px);
+  }
+  84% {
+    transform: rotate(1.2deg) translateX(2px);
+  }
+}
+
+.animate-envelope-wiggle {
+  animation: envelopeWiggle 0.42s ease-in-out;
+}
