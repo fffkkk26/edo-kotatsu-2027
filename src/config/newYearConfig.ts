@@ -31,14 +31,10 @@ export interface NewYearConfig {
   targetNewYearIso: string;
 
   /**
-   * 背景音乐路径（当前使用 public/bgm-yuki.mp3，通过 ./bgm-yuki.mp3 流式循环播放）
+   * 自定义本地背景音乐路径（默认为空，使用内置 Web Audio 八音盒×柔音钢琴纯音乐）
+   * 若将音频放入 public/bgm.mp3，可改为 './bgm.mp3' 自动无缝切换
    */
   customBgmUrl?: string;
-
-  /**
-   * 背景音乐默认音量（0~1，建议 0.35 左右以免手机外放过响或盖过读信体验）
-   */
-  bgmVolume?: number;
 
   /** 项目标题与漫画角标 */
   mangaTitle: string;
@@ -83,8 +79,7 @@ export const NEW_YEAR_CONFIG: NewYearConfig = {
   fireworksRecipientName: '刘岩心',
   senderName: '方康铖',
   targetNewYearIso: '2027-01-01T00:00:00+08:00',
-  customBgmUrl: './bgm-yuki.mp3',
-  bgmVolume: 0.35,
+  customBgmUrl: '',
 
   mangaTitle: '桂与熊的江户暖桌夜',
   mangaBadge: '2027 新年特别篇',
