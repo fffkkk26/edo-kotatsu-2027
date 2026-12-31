@@ -22,7 +22,7 @@ export const MusicToggle: React.FC = () => {
       type="button"
       onClick={handleToggle}
       aria-label={muted ? '开启背景音乐' : '静音背景音乐'}
-      title={muted ? '点击开启冬夜八音盒配乐' : '点击静音'}
+      title={muted ? '点击开启背景音乐' : '点击静音'}
       className="group fixed right-3 top-3 z-50 flex items-center gap-1.5 rounded-full border-[2px] border-[#2E2420] bg-[#FCF6E8]/95 px-2.5 py-1.5 shadow-[2.5px_2.5px_0_rgba(46,36,32,0.18)] transition-transform active:scale-95 sm:right-5 sm:top-4"
     >
       {/* 漫画风手绘玻璃风铃 SVG */}
@@ -79,7 +79,7 @@ export const MusicToggle: React.FC = () => {
       </svg>
 
       <span className="text-[11.5px] font-bold tracking-wide text-[#2E2420]">
-        {muted ? '静音' : '八音盒 ♪'}
+        {muted ? '静音' : '音乐 ♪'}
       </span>
     </button>
   );
