@@ -61,7 +61,7 @@ export const Act3FireworksSky: React.FC<Act3Props> = ({
   onGoToOmikuji,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const recipient = NEW_YEAR_CONFIG.recipientName.trim() || '你';
+  const recipient = (NEW_YEAR_CONFIG.fireworksRecipientName ?? NEW_YEAR_CONFIG.recipientName).trim() || '你';
   const [doorsOpened, setDoorsOpened] = useState(false);
   const [cheerStage, setCheerStage] = useState<0 | 1 | 2>(0);
   const [showNextBtn, setShowNextBtn] = useState(false);

@@ -15,6 +15,11 @@ export interface NewYearConfig {
   recipientName: string;
 
   /**
+   * 仅用于第三幕（烟花星空页）的展示称呼（留空时回退至 recipientName）
+   */
+  fireworksRecipientName?: string;
+
+  /**
    * 你的落款署名（留空时自动显示为「江户暖桌待机室 · 敬呈」）
    * 示例：填写 '阿银' 后会显示为「阿银 · 敬呈」
    */
@@ -70,7 +75,8 @@ export interface NewYearConfig {
 }
 
 export const NEW_YEAR_CONFIG: NewYearConfig = {
-  recipientName: '刘岩心',
+  recipientName: '刘妍芯',
+  fireworksRecipientName: '刘岩心',
   senderName: '方康铖',
   targetNewYearIso: '2027-01-01T00:00:00+08:00',
   customBgmUrl: '',
